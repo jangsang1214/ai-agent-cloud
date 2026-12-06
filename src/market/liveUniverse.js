@@ -1,6 +1,7 @@
 import { scanUniverse } from './scanner.js';
 
 const config = {
+  QLD: { sector:'NASDAQ', sectorSymbol:'QQQ', held:false, thesis:'나스닥100 일일 2배 ETF. 장기 수익률 2배 보장 없음; 갭·변동성 복리와 현금 관리.' },
   LRCX: { sector:'SEMI', sectorSymbol:'SOXX', held:false, thesis:'반도체 장비주. 무료 일봉 모드에서는 가격·거래량 기반 기술 신호를 계산합니다.' },
   IONQ: { sector:'QUANTUM', sectorSymbol:'QTUM', held:true, thesis:'양자컴퓨팅 고변동 포지션. 무료 일봉 모드에서는 가격·거래량 기반 기술 신호를 계산합니다.' },
   PWR: { sector:'POWER', sectorSymbol:'PAVE', held:false, thesis:'전력·인프라 후보. 무료 일봉 모드에서는 가격·거래량 기반 기술 신호를 계산합니다.' },
@@ -36,6 +37,7 @@ export async function loadLiveUniverse({ days = 220 } = {}) {
     benchmark: barsBySymbol.SPY,
     sectors: {
       SEMI: barsBySymbol.SOXX,
+      NASDAQ: barsBySymbol.QQQ,
       QUANTUM: barsBySymbol.QTUM,
       POWER: barsBySymbol.PAVE
     },

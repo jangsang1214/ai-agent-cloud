@@ -3,6 +3,7 @@ export const profiles = {
     sources:[['ProShares','https://www.proshares.com/our-etfs/leveraged-and-inverse/qld'],['Federal Reserve','https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'],['BLS','https://www.bls.gov/schedule/']] },
   IONQ: { benchmark:'QTUM', label:'양자컴퓨팅 성장주', focus:'실적·가이던스·현금소진·희석·밸류에이션. 계약/수주 금액을 인식 매출과 구분. QQQ와 양자 섹터 대비 상대강도, 실적 갭 위험을 별도로 평가.',
     sources:[['IonQ IR','https://investors.ionq.com/'],['SEC EDGAR','https://www.sec.gov/edgar/search/'],['Federal Reserve','https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm']] },
+  WATCH: { benchmark:'SPY', label:'6종목 이벤트 감시', focus:'ETN · GOOGL · CEG · PWR · UNH · IONQ. 일간 ±5%, 실적/가이던스, 계약/M&A, 규제/소송/정책, 수요/백로그 및 컨센서스 변화의 신규 확인.', sources:[['SEC EDGAR','https://www.sec.gov/edgar/search/']] },
   DAY: { benchmark:'QQQ', label:'단타 구조 분석', focus:'일봉·1시간봉·5/15분봉을 분리. 스윕→종가 구조 돌파→리테스트→VWAP·동일 시각 거래량·상대강도 확인. 틱이 없으면 실제 VP는 표시하지 않음.', sources:[] }
 };
 
@@ -39,8 +40,10 @@ export function pivots(bars) {
   const output=[];
   for (let i=2;i<bars.length-2;i++) {
     const b=bars[i], n=[bars[i-2],bars[i-1],bars[i+1],bars[i+2]];
-    if (n.every(x=>x.high<b.high)) output.push({ i, type:'high', price:b.high, time:b.timestamp, confirmed:i+2 });
-    if (n.every(x=>x.low>b.low)) output.push({ i, type:'low', price:b.low, time:b.timestamp, confirmed:i+2 });
+    const hi=n.every(x=>x.high<b.high), lo=n.every(x=>x.low>b.low);
+    if (hi&&lo) continue;
+    if (hi) output.push({ i, type:'high', price:b.high, time:b.timestamp, confirmed:i+2 });
+    if (lo) output.push({ i, type:'low', price:b.low, time:b.timestamp, confirmed:i+2 });
   }
   return output;
 }
@@ -208,11 +211,13 @@ export function analyzeResearch(input={}, now=Date.now()) {
   invalid(rvol===null||rvol<1.1,'같은 경과 시각 20세션 대비 거래량 1.10배 확인');
   invalid(rs===null||rs<=0,'같은 세션 벤치마크 대비 양의 상대강도 확인');
   const b=intraday.breakout,s=intraday.sweep;
-  const sequence=b?.direction==='bull'&&!b.failed&&b.retest&&s?.direction==='bull'&&s.i<b.i;
+  const sequence=b?.direction==='bull'&&['BOS','MSS'].includes(b.kind)&&!b.failed&&b.retest&&s?.direction==='bull'&&s.i<b.i;
   invalid(!sequence,'저점 스윕 → 상승 종가 돌파 → 리테스트 유지 확인');
+  const zone=intraday.leg?.direction==='bull'?intraday.leg.zone:null;
+  invalid(!zone||!vp||Math.max(zone[0],vp.val)>Math.min(zone[2],vp.vah),'확정 상승 OTE와 실제 70% VP 가치영역 교집합 확인');
   invalid(hourly.trend!=='bull','확정 1시간 상승 구조 확인');
   invalid(vwap===null||last.close<=vwap,'세션 VWAP 위 종가 확인');
-  invalid(!notes.some(x=>x.role==='macro') || !notes.some(x=>x.role==='fundamentals'||x.role==='flow'),'거시·종목 또는 섹터 근거 입력');
+  invalid(!['macro','fundamentals','flow','bull','bear','risk'].every(role=>notes.some(x=>x.role===role&&asOf-x.publishedAt<7*86400000)),'거시·기업·수급·강세·약세·리스크 최신 근거 입력');
   invalid(notes.some(x=>x.material&&x.eventAt!==null&&Math.abs(x.eventAt-asOf)<=30*60000),'중요 일정 전후 30분: 변동성 확인');
   const invalidation=sequence?Math.min(s.worst,current[b.retestIndex].low):null;
   const target=sequence?intraday.pivots.filter(x=>x.type==='high'&&x.price>last.close&&x.confirmed<b.i).map(x=>x.price).sort((a,c)=>a-c)[0]??null:null;

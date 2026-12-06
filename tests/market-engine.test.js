@@ -29,7 +29,7 @@ test('market regime score is bounded', () => {
 
 test('scanner converts OHLCV into ranked-ready candidates', () => {
   const candidates = scanUniverse({ market: demoMarket, meta: demoMeta });
-  assert.equal(candidates.length, 5);
+  assert.equal(candidates.length, 6);
   for (const candidate of candidates) {
     assert.ok(candidate.price > 0);
     assert.ok(candidate.confidence >= 0 && candidate.confidence <= 100);

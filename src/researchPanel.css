@@ -8,3 +8,10 @@
 .research-sources {display:flex;flex-wrap:wrap;gap:1rem;}
 .research-sources a,.research-result a {color:inherit;text-decoration:underline;}
 #researchDesk summary {cursor:pointer;}
+.atlas-supplement { margin-top:1rem; display:grid; gap:.8rem; }
+.atlas-supplement [hidden] { display:none; }
+.atlas-supplement details,.atlas-supplement section { border:1px solid #79839655; padding:.85rem; border-radius:.55rem; min-width:0; }
+.atlas-supplement h3 { margin:.15rem 0 .6rem; font-size:1.05rem; }
+.atlas-supplement p { overflow-wrap:anywhere; margin:.4rem 0; }
+.atlas-supplement textarea { display:block; box-sizing:border-box; width:100%; margin:.5rem 0; border:1px solid #798396; border-radius:.4rem; padding:.6rem; color:inherit; background:transparent; font-family:monospace; resize:vertical; }
+.atlas-supplement button { margin:.3rem .4rem .3rem 0; }

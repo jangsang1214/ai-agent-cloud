@@ -49,11 +49,13 @@ function generateSeries({ key, finalPrice, drift = 0.0007, volatility = 0.018, f
 export const demoMarket = {
   benchmark: generateSeries({ key:'SPY', finalPrice:772, drift:0.00065, volatility:0.009, finalShock:0.015, volumeBase:75_000_000 }),
   sectors: {
+    NASDAQ: generateSeries({ key:'QQQ', finalPrice:530, drift:0.001, volatility:0.013, volumeBase:40_000_000 }),
     SEMI: generateSeries({ key:'SOXX', finalPrice:410, drift:0.00095, volatility:0.014, finalShock:-0.035, volumeBase:8_500_000 }),
     POWER: generateSeries({ key:'POWER', finalPrice:255, drift:0.0009, volatility:0.012, finalShock:-0.018, volumeBase:5_500_000 }),
     QUANTUM: generateSeries({ key:'QUANTUM', finalPrice:125, drift:0.0011, volatility:0.026, finalShock:-0.07, volumeBase:12_000_000 })
   },
   stocks: {
+    QLD: generateSeries({ key:'QLD', finalPrice:85, drift:0.0014, volatility:0.026, finalShock:-0.08, volumeBase:5_000_000 }),
     LRCX: generateSeries({ key:'LRCX', finalPrice:241, drift:0.0011, volatility:0.021, finalShock:-0.18, volumeBase:9_500_000, volumeBoost:1.7 }),
     IONQ: generateSeries({ key:'IONQ', finalPrice:33, drift:0.0016, volatility:0.041, finalShock:-0.12, volumeBase:23_000_000, volumeBoost:1.4 }),
     PWR: generateSeries({ key:'PWR', finalPrice:579, drift:0.00105, volatility:0.018, finalShock:-0.08, volumeBase:2_700_000, volumeBoost:1.3 }),
@@ -63,6 +65,7 @@ export const demoMarket = {
 };
 
 export const demoMeta = {
+  QLD: { sector:'NASDAQ', held:false, catalyst:50, quality:50, value:50, eventDays:99, thesis:'연습용 QLD: 나스닥100 일일 2배 목표 ETF. 장기 성과는 경로에 따라 다릅니다.' },
   LRCX: {
     sector:'SEMI', held:false, catalyst:76, quality:91, value:62, eventDays:14,
     thesis:'강한 반도체 업종 안에서 큰 조정이 나온 뒤 평균회귀 가능성을 보는 Quality Mean Reversion 후보.'

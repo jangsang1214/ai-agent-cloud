@@ -1,5 +1,5 @@
 const PUBLIC_BAR_SYMBOLS = new Set([
-  'SPY', 'SOXX', 'QTUM', 'PAVE',
+  'SPY', 'SOXX', 'QTUM', 'PAVE', 'QLD', 'QQQ',
   'LRCX', 'IONQ', 'PWR', 'VRT', 'FIX'
 ]);
 

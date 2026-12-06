@@ -13,7 +13,7 @@ function yahooSymbol(ticker) {
 }
 
 function finite(value) {
-  return Number.isFinite(Number(value)) ? Number(value) : null;
+  return value !== null && value !== undefined && Number.isFinite(Number(value)) ? Number(value) : null;
 }
 
 function parseChart(payload, ticker, days) {

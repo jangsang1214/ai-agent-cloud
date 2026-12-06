@@ -131,3 +131,5 @@ day-trading view for U.S. tickers, and delayed/daily price lookup. For intraday
 structure and true, venue-scoped VWAP and volume profile, use an authorized
 structured snapshot. See [research desk data contract](docs/RESEARCH_SKILLS.md).
 No live subscription, financial account, or broker execution is enabled here.
+
+The expanded desk also includes six-symbol material-event review and browser-local deduplication, QLD price-level and leverage scenarios, IONQ reported growth/guidance/cash/dilution ratios, daily technical context, and a USD position-risk calculator. See [supplemental analytics](docs/TRADING_DESK.md).

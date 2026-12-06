@@ -20,7 +20,9 @@ test('OTE 62–79% with 70.5% center for both directions',()=>{
 test('pivot requires two completed bars on either side',()=>{
  const input=[bar(0),bar(1),bar(2,96,103),bar(3),bar(4)];
  assert.deepEqual(pivots(input.slice(0,4)),[]);
- assert.deepEqual(pivots(input).map(p=>[p.type,p.price,p.confirmed]),[['high',103,4],['low',96,4]]);
+ assert.deepEqual(pivots(input),[]); // ambiguous outside bar cannot establish pivot order
+ const highOnly=[bar(0),bar(1),bar(2,98,103),bar(3),bar(4)];
+ assert.deepEqual(pivots(highOnly).map(p=>[p.type,p.price,p.confirmed]),[['high',103,4]]);
  assert.equal(structure(input).leg,null); // two extrema in one bar do not form a completed leg
 });
 test('volume profile uses executed price and size, lower tie, contiguous 70% area',()=>{
