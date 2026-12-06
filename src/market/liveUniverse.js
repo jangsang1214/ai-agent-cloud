@@ -25,7 +25,7 @@ export async function loadLiveUniverse({ days = 220 } = {}) {
   const sectorSymbols = [...new Set(Object.values(config).map((item) => item.sectorSymbol))];
   const symbols = [...new Set(['SPY', ...sectorSymbols, ...stockSymbols])];
 
-  // The keyless Yahoo chart endpoint is unofficial and rate-limited, so load
+  // The documented recent-history endpoint is rate-limited, so load
   // sequentially and rely on the server/CDN cache instead of bursting requests.
   const pairs = [];
   for (const symbol of symbols) {
@@ -59,6 +59,6 @@ export async function loadLiveUniverse({ days = 220 } = {}) {
   return {
     stocks: scanUniverse({ market, meta }),
     source: provenance.source+' · EOD',
-    caveat: provenance.source+' · '+provenance.asOf+' ET · historical completed daily bars. Catalyst, Quality and Value remain neutral placeholders (50).'
+    caveat: provenance.source+' · '+provenance.asOf+' ET · '+provenance.adjustment+' · '+provenance.bars.length+'개 완료 일봉 · 실시간 아님. '+(provenance.note||'')+' · 재료/기업체력/밸류는 중립(50).'
   };
 }

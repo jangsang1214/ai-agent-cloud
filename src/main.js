@@ -296,16 +296,16 @@ function renderDataMode() {
   const message = document.querySelector('#systemMessage');
   const live = state.dataMode === 'live';
   button.disabled = state.loadingLive;
-  label.textContent = state.loadingLive ? '불러오는 중…' : live ? '실시간 기술지표' : '연습 데이터';
+  label.textContent = state.loadingLive ? '불러오는 중…' : live ? '실제 일봉 기술지표' : '연습 데이터';
   button.classList.toggle('is-live', live);
-  document.querySelector('#sourceMode').textContent = live ? '실시간' : '연습';
-  document.querySelector('#expertSourceMode').textContent = live ? 'LIVE' : 'DEMO';
+  document.querySelector('#sourceMode').textContent = live ? '일봉' : '연습';
+  document.querySelector('#expertSourceMode').textContent = live ? 'EOD' : 'DEMO';
   document.querySelector('#footerSource').textContent = live
-    ? 'Massive 가격·거래량 · 기술지표 실시간 계산'
+    ? state.sourceMessage
     : '연습용 가격 데이터 · 계산 지표';
   message.classList.toggle('error', Boolean(state.sourceError));
   message.textContent = state.sourceError || (live
-    ? '실제 가격·거래량 기반 기술지표입니다. 기업가치·실적 데이터는 아직 중립값으로 처리됩니다.'
+    ? state.sourceMessage
     : '현재는 화면 구조와 판단 흐름을 익히기 위한 연습 데이터입니다.');
 }
 
@@ -548,7 +548,7 @@ async function toggleDataMode() {
     state.dataMode = 'live';
     state.sourceMessage = result.caveat;
   } catch (error) {
-    state.sourceError = error instanceof Error ? error.message : '실시간 데이터를 불러오지 못했습니다.';
+    state.sourceError = error instanceof Error ? error.message : '실제 일봉 데이터를 불러오지 못했습니다.';
     state.sourceMessage = dataSourceMeta.description;
     state.dataMode = 'demo';
     state.universe = [...demoStocks];

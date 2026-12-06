@@ -9,7 +9,7 @@ function table(root,cols,rows){
 export function mountData(root){
   if(!root)return;
   root.innerHTML=`<p class="eyebrow">ATLAS · DATA CONNECTIONS</p><h2>데이터 연결 센터</h2>
-  <p class="muted">원본 제공사 API를 서버에서 조회합니다. 설정과 실제 수신은 다르며, 데이터 시점·출처·범위를 확인하세요. 무료 Massive 일봉·분봉은 완료된 과거 세션입니다. 거래·주문 기능 없음.</p>
+  <p class="muted">원본 제공사 API를 서버에서 조회합니다. 설정과 실제 수신은 다르며, 데이터 시점·출처·범위를 확인하세요. 무료 Market History 일봉은 정규장 완료 세션입니다. Massive 분봉은 별도 인증 필요. 거래·주문 기능 없음.</p>
   <div class="research-controls"><label>종목<input data-d="symbol" value="IONQ" maxlength="10"></label><label>조회 항목<select data-d="kind"></select></label><label>과거 ET 날짜<input type="date" data-d="date"></label><label>분봉 간격<select data-d="minutes"><option>1</option><option>5</option><option selected>15</option><option>60</option></select></label><button class="ghost-btn" data-d="load">실제 연결 데이터 조회</button><button class="ghost-btn" data-d="refresh">연결 설정 확인</button></div>
   <p data-d="status" role="status" class="muted">설정 확인 중…</p><div data-d="feeds" class="quant-table"></div><h3>원본 데이터</h3><div data-d="result" class="quant-table"></div>
   <p class="muted">사용자 권한이 확인된 개인용 배포에서만 라이선스 데이터 사용. 옵션·체결·호가의 일부 데이터로 전체 시장의 포지션이나 매수·매도 압력을 추정하지 않습니다. 공시 값은 실제 보고기간을 비교하고 IONQ 가이던스·organic growth·SkyWater 효과를 원문에서 확인해야 합니다.</p>`;

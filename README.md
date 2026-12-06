@@ -52,7 +52,7 @@ npm run dev
 
 Open **데이터 연결** to view per-feed configuration and actual query results.
 
-Use the server-only variables in `.env.example`. On a private deployment with confirmed data rights, enable Massive using `MASSIVE_API_KEY` and `ATLAS_LICENSED_DATA=true`. Configure `SEC_USER_AGENT` with a real contact. US Treasury and BLS public series need no API key. Optional paid-entitlement endpoints remain disabled by default; no subscription is purchased. The existing unofficial Yahoo endpoint is opt-in, rather than a silent fallback.
+Use the server-only variables in `.env.example`. On a private deployment with confirmed data rights, set `ATLAS_LICENSED_DATA=true` to use the documented keyless Market History daily API. Massive supplemental feeds require `MASSIVE_API_KEY` (and an explicit `ATLAS_DAILY_PROVIDER=massive` override for its daily bars). Configure `SEC_USER_AGENT` with a real contact. US Treasury and BLS public series need no API key. Optional paid-entitlement endpoints remain disabled by default; no subscription is purchased. The existing unofficial Yahoo endpoint is opt-in, rather than a silent fallback.
 
 See [DATA_CONNECTIONS.md](docs/DATA_CONNECTIONS.md) for details, coverage, conditions, API routes, and validation. The existing daily price engines use the same route; raw supplemental data is available separately.
 

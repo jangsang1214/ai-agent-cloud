@@ -1,6 +1,7 @@
 // Read-only data adapters. Never return credentials or upstream error bodies.
 import { fetchMassiveDailyBars, massiveRequest } from './massive.js';
 import { fetchYahooDailyBars } from './yahoo.js';
+import { fetchMarketHistoryDailyBars } from './marketHistory.js';
 import { assertPublicBarSymbol } from './policy.js';
 const M='https://api.massive.com', SEC='https://data.sec.gov';
 const day=(t=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
@@ -15,6 +16,8 @@ const entitlement=key=>enabled()&&process.env[key]==='true';
 const contact=()=>String(process.env.SEC_USER_AGENT||'').trim();
 const secReady=()=>/[^\s@]+@[^\s@]+\.[^\s@]+/.test(contact());
 const legacy=()=>process.env.ATLAS_YAHOO_ALLOWED==='true';
+// New documented free provider is the default only on an explicitly private licensed deployment.
+const dailyProvider=()=>{const p=process.env.ATLAS_DAILY_PROVIDER;return p==='massive'?(enabled()?'massive':null):p==='yahoo'?(legacy()?'yahoo':null):p&&p!=='market-history'?null:process.env.ATLAS_LICENSED_DATA==='true'?'market-history':!p&&legacy()?'yahoo':null;};
 const cache=new Map(), pending=new Map(), checks=new Map();
 async function cached(key,ttl,fn){
   const old=cache.get(key);if(old&&old.until>Date.now())return {...old.value,cached:true};
@@ -35,7 +38,7 @@ async function mp(path,params={}){
 const rows=x=>Array.isArray(x?.results)?x.results:[];
 const envelope=(source,kind,content)=>({source,kind,retrievedAt:iso(Date.now()),...content});
 const meta=()=>[
- ['daily','완료 일봉',enabled()?'Massive split-adjusted EOD':legacy()?'Yahoo unofficial EOD':'Massive / authorized Yahoo',enabled()||legacy(),'가격 조회'],
+ ['daily','완료 일봉',dailyProvider()==='market-history'?'Market History (무료 정규장)':dailyProvider()==='massive'?'Massive split-adjusted EOD':dailyProvider()==='yahoo'?'Yahoo unofficial EOD':'Market History / Massive / authorized Yahoo',!!dailyProvider(),'무료 100개 기본; 퀀트 장기 조회는 30초 제한 · 분할 미조정'],
  ['intraday','과거 1·5·15분봉','Massive EOD historical',enabled(),'무료 플랜 당일 실시간 아님'],
  ['news','뉴스 · 제공사 심리','Massive',enabled(),'뉴스 원문 검토 필요; 자동 중대성 판단 없음'],
  ['filings','공시 · 실적 · 내부자 신고','SEC EDGAR',secReady(),'10-K/10-Q/8-K/4/13D/13G 등'],
@@ -58,16 +61,22 @@ export function dataStatus(){
 }
 export async function dailyData(symbol,days=220){
   const ticker=assertPublicBarSymbol(symbol),n=Math.max(60,Math.min(500,Math.round(Number(days)||220)));
-  const source=enabled()?'massive':legacy()?'yahoo':null;
+  const source=dailyProvider();
   if(!source)throw fail('No authorized daily data provider configured');
-  return cached('daily:'+source+':'+ticker+':'+n,900000,async()=>{
-    const x=source==='massive'?await fetchMassiveDailyBars({symbol:ticker,tradingDays:n}):await fetchYahooDailyBars({symbol:ticker,tradingDays:n,timeoutMs:3500});
-    // Never present today's incomplete daily bar as a completed trading session,
-    // even on an early-close day. Conservative previous ET calendar day cutoff.
+  const finalize=x=>{
     const bars=x.bars.filter(b=>day(b.timestamp)<day());
     if(bars.length<30)throw fail('Insufficient completed daily history',502);
     return {...x,bars,recency:'historical-completed',asOf:day(bars.at(-1).timestamp),retrievedAt:iso(Date.now())};
-  });
+  };
+  if(source==='market-history'){
+    // Latest-100 and dated routes have distinct documented quotas. Never retry a
+    // rate-limited dated request; the bounded recent result is explicitly labelled.
+    const recent=()=>cached('daily:market-history:recent:'+ticker+':'+Math.min(n,100),900000,async()=>finalize(await fetchMarketHistoryDailyBars({symbol:ticker,tradingDays:Math.min(n,100)})));
+    if(n<=220)return recent();
+    try{return await cached('daily:market-history:extended:'+ticker+':'+n,900000,async()=>finalize(await fetchMarketHistoryDailyBars({symbol:ticker,tradingDays:n,extended:true,timeoutMs:6500})));}
+    catch(e){if(e.statusCode!==429)throw e;const x=await recent();return {...x,note:x.note+' · 장기 조회 제한: 최근 일봉만 수신; 장기 예측 표본 부족 가능'};}
+  }
+  return cached('daily:'+source+':'+ticker+':'+n,900000,async()=>finalize(source==='massive'?await fetchMassiveDailyBars({symbol:ticker,tradingDays:n}):await fetchYahooDailyBars({symbol:ticker,tradingDays:n,timeoutMs:3500})));
 }
 async function cikFor(symbol){
   if(!secReady())throw fail('SEC_USER_AGENT contact not configured');

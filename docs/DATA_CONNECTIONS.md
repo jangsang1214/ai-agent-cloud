@@ -58,3 +58,12 @@ Primary docs:
 - https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data
 - https://home.treasury.gov/treasury-daily-interest-rate-xml-feed
 - https://www.bls.gov/developers/
+
+## Keyless daily replacement (v0.4.1)
+
+On the protected private deployment (`ATLAS_LICENSED_DATA=true`), the default daily provider is now **Market History** (documented keyless API, no subscription). Explicit `ATLAS_DAILY_PROVIDER=massive` restores Massive daily; `yahoo` requires its opt-in. Other feeds remain unchanged. Latest 100 daily bars per ticker are the fast path (upstream 30/minute/address); requests above 220 sessions try the documented dated endpoint for up to two years (one dated call per address per 30 seconds). If that path is rate-limited, the recent sample is returned with an explicit limit label. No metering bypass, paid calls, or data republication. Prices are raw regular-session consolidated bars, not split/dividend-adjusted, not intraday or real-time. Large overnight gaps truncate the earlier history rather than assuming a split. Small splits cannot be reliably detected. Forecasts still require adequate samples. Use only within the protected internal dashboard; do not expose raw bars publicly.
+
+- https://getmarkethistory.com/docs/api/reference
+- https://getmarkethistory.com/docs/bars
+- https://getmarkethistory.com/docs/limits
+- https://getmarkethistory.com/docs/terms

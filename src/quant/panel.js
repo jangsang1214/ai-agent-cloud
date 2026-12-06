@@ -125,11 +125,12 @@ export function mountQuant(root){
     if(!/^[A-Z][A-Z0-9.-]{0,9}$/.test(symbol)||!/^[A-Z][A-Z0-9.-]{0,9}$/.test(bench)){info('미국 종목 기호를 확인하세요.');return;}
     clearData();info('완료 일봉 조회 중…');
     try{
-      const a=await get(symbol),b=symbol===bench?a:await get(bench).catch(()=>null);
+      const a=await get(symbol);let b=symbol===bench?a:await get(bench).catch(()=>null);
+      if(b&&a.bars.length>100&&b.bars.length<=100)b=null; // do not train mismatched long/short reference histories
       if(request!==seq)return;
       if(b&&(a.adjustment!==b.adjustment||a.source!==b.source||a.asOf!==b.asOf))throw Error('종목과 벤치마크의 가격 조정 방식 불일치');
       active=dataset(marketInput(a,symbol,bench,b));series=[active];
-      info(active.bars.length+'개 완료 일봉 · '+(b?'벤치마크 포함':'벤치마크 미확인 · 종목 단독 추정')+' · 실시간 가격 아님');safeRender();
+      info(active.bars.length+'개 완료 일봉 · '+(b?'벤치마크 포함':'벤치마크 미확인 · 종목 단독 추정')+' · '+a.adjustment+' · '+(a.note||'')+' · 실시간 가격 아님');safeRender();
     }catch(e){if(request===seq){clearData();info('실제 데이터 조회 실패: '+e.message+'. 연습 데이터로 대체하지 않았습니다.');}}
   };
   $('batch').onclick=async()=>{

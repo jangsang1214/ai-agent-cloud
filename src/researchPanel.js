@@ -126,7 +126,7 @@ export function mountResearch(root) {
       const rs=pairs.get(dateKey(latest.timestamp))&&pairs.get(dateKey(then.timestamp))
         ? 100*(latest.close/then.close-pairs.get(dateKey(latest.timestamp))/pairs.get(dateKey(then.timestamp))):null;
       el('dailyOut').textContent=symbol+' · '+dateKey(latest.timestamp)+' ET · 일봉 참고 종가 $'+fmt(latest.close)+
-        ' · '+String(a.source||'출처 미표기')+' · '+bench+' 대비 20일 '+fmt(rs)+'%p · '+
+        ' · '+String(a.source||'출처 미표기')+' · '+String(a.adjustment||'조정 미확인')+' · '+b.length+'개 · '+bench+' 대비 20일 '+fmt(rs)+'%p · '+
         (leg?.zone?'일봉 '+(leg.direction==='bull'?'상승':'하락')+' OTE '+fmt(leg.zone[0])+'~'+fmt(leg.zone[2])+' (70.5% '+fmt(leg.zone[1])+')':'완료된 일봉 스윙 없음')+
         ' · 실시간 현재가 아님';
     } catch { if(seq===sequence) el('dailyOut').textContent='실제 일봉을 확인하지 못했습니다. 연습 가격으로 대체하지 않습니다.'; }
