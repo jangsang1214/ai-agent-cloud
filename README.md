@@ -123,3 +123,11 @@ See `docs/DATA_PIPELINE.md` for the full-market ingestion design.
 A good company, a good setup, and a good entry price are three different questions. ATLAS keeps them separate.
 
 > This project is a research and decision-support tool. It does not guarantee investment returns.
+
+## QLD · IONQ · Day Trading research desk
+
+The dashboard has a read-only research panel: separate QLD and IONQ lenses, a
+day-trading view for U.S. tickers, and delayed/daily price lookup. For intraday
+structure and true, venue-scoped VWAP and volume profile, use an authorized
+structured snapshot. See [research desk data contract](docs/RESEARCH_SKILLS.md).
+No live subscription, financial account, or broker execution is enabled here.

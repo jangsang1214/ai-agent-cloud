@@ -3,6 +3,7 @@ import './v02.css';
 import { stocks as demoStocks, statusMeta, dataSourceMeta } from './data.js';
 import { adjustedScore, compareSetup, portfolioStats, rankStocks } from './engine.js';
 import { loadLiveUniverse } from './market/liveUniverse.js';
+import { mountResearch } from './researchPanel.js';
 
 const app = document.querySelector('#app');
 
@@ -193,6 +194,8 @@ function shell() {
             </div>
           </div>
         </section>
+
+        <section class="panel" id="researchDesk"></section>
 
         <section class="panel setups-panel beginner-setups">
           <div class="section-row">
@@ -607,5 +610,6 @@ function renderAll() {
 }
 
 shell();
+mountResearch(document.querySelector('#researchDesk'));
 bind();
 renderAll();

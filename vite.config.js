@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
-import { fetchMassiveDailyBars } from './server/massive.js';
-import { apiErrorStatus, assertPublicBarSymbol } from './server/policy.js';
+import { fetchYahooDailyBars } from './server/yahoo.js';
+import { apiErrorStatus, assertPublicBarSymbol, enforceBarRateLimit } from './server/policy.js';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -15,10 +15,12 @@ export default defineConfig(({ mode }) => {
         configureServer(server) {
           server.middlewares.use('/api/bars', async (req, res) => {
             try {
+              if (req.method !== 'GET') { res.statusCode=405; res.setHeader('Allow','GET'); res.end(); return; }
+              enforceBarRateLimit(req);
               const requestUrl = new URL(req.url || '/', 'http://localhost');
               const symbol = assertPublicBarSymbol(requestUrl.searchParams.get('symbol'));
               const tradingDays = requestUrl.searchParams.get('days');
-              const result = await fetchMassiveDailyBars({ symbol, tradingDays });
+              const result = await fetchYahooDailyBars({ symbol, tradingDays });
               res.statusCode = 200;
               res.setHeader('Content-Type', 'application/json; charset=utf-8');
               res.setHeader('Cache-Control', 'no-store');
