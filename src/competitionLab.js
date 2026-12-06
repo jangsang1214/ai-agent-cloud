@@ -335,28 +335,176 @@ function renderCompare(root){
     '<div class="comp-note">중복도 점수는 높을수록 역대 수상작과의 주제 중복이 낮다는 내부 평가입니다.</div>';
 }
 
-export function mountCompetitionLab(root){
-  if(!root) return;
-  const state=loadState();
-  root.classList.add('competition-lab');
-  root.innerHTML =
-    '<div class="comp-shell">'+
-      '<header class="comp-header"><div><p class="eyebrow">ATLAS · RESEARCH & VALIDATION INTELLIGENCE</p><h2>DB Competition Lab</h2><p>Project · DB 2027 / AgentSure</p></div>'+
-      '<div class="comp-header-actions"><span class="comp-badge mid">VALIDATION IN PROGRESS</span><button class="ghost-btn" data-comp-reset type="button">연구값 초기화</button></div></header>'+
-      '<nav class="comp-tabs" aria-label="Competition Lab">'+
-        '<button class="active" data-comp-tab="overview">Overview</button>'+
-        '<button data-comp-tab="evidence">Evidence</button>'+
-        '<button data-comp-tab="risk">AMRS</button>'+
-        '<button data-comp-tab="simulation">Simulation</button>'+
-        '<button data-comp-tab="insurance">Insurance</button>'+
-        '<button data-comp-tab="redteam">Red Team</button>'+
-        '<button data-comp-tab="judge">Judge</button>'+
-        '<button data-comp-tab="compare">Compare</button>'+
-      '</nav>'+
-      '<div class="comp-content" data-comp-content></div>'+
+
+function simpleOverall(state){
+  const o=state.overview;
+  return Math.round((o.problem+o.evidence+o.novelty+o.riskModel+o.insurance+o.feasibility)/6);
+}
+
+function simpleVerdict(state){
+  const score=simpleOverall(state);
+  const critical=Math.min(...state.redTeam.map(x=>x.defense));
+  if(score>=82 && critical>=65) return {label:'계속 진행',tone:'good',copy:'주제 경쟁력은 충분해요. 약한 근거만 보강하면 됩니다.'};
+  if(score>=74) return {label:'보강 후 진행',tone:'warn',copy:'주제는 괜찮지만 지금 제출하면 약점이 보여요.'};
+  return {label:'다시 검토',tone:'bad',copy:'지금은 아이디어보다 핵심 근거를 먼저 다시 봐야 합니다.'};
+}
+
+function topWeaknesses(state){
+  const items=[
+    {label:'보험이 꼭 필요한 이유',score:state.redTeam.find(x=>x.id==='chargeback')?.defense ?? 0,why:'기존 카드 보상과 무엇이 다른지 더 증명해야 해요.'},
+    {label:'실제 사고 데이터',score:state.redTeam.find(x=>x.id==='frequency')?.defense ?? 0,why:'사고가 얼마나 자주·크게 나는지 근거가 필요해요.'},
+    {label:'보험상품 완성도',score:state.judge.insurance,why:'보장범위·면책·보험료 논리를 더 정교하게 만들면 돼요.'},
+    {label:'실증 수준',score:state.judge.empirical,why:'시뮬레이션을 실제 데이터와 연결해야 해요.'}
+  ];
+  return items.sort((a,b)=>a.score-b.score).slice(0,3);
+}
+
+function renderSimpleHome(root,state,navigate){
+  const score=simpleOverall(state);
+  const verdict=simpleVerdict(state);
+  const weak=topWeaknesses(state);
+  root.innerHTML=
+    '<div class="simple-home">'+
+      '<section class="simple-status-card '+verdict.tone+'">'+
+        '<div class="simple-status-top"><span>AgentSure</span><span>DB 2027</span></div>'+
+        '<p class="simple-label">이 아이디어 계속할까?</p>'+
+        '<div class="simple-verdict">'+verdict.label+'</div>'+
+        '<p class="simple-verdict-copy">'+verdict.copy+'</p>'+
+        '<div class="simple-score-line"><strong>'+score+'</strong><span>/100 준비도</span></div>'+
+        '<button class="simple-primary" data-go-validate>검증 시작하기</button>'+
+      '</section>'+
+      '<section class="simple-section"><div class="simple-section-title"><span>지금 좋은 점</span><small>2개만 보면 돼요</small></div>'+
+        '<div class="simple-good-grid">'+
+          '<div><span>✨</span><strong>주제가 새로움</strong><small>참신성 '+state.overview.novelty+'/100</small></div>'+
+          '<div><span>🎯</span><strong>문제가 명확함</strong><small>문제 중요성 '+state.overview.problem+'/100</small></div>'+
+        '</div>'+
+      '</section>'+
+      '<section class="simple-section"><div class="simple-section-title"><span>지금 막힌 것</span><small>이 3개만 해결</small></div>'+
+        '<div class="simple-task-list">'+weak.map((w,i)=>'<button class="simple-task" data-go-validate><span class="simple-task-num">'+(i+1)+'</span><div><strong>'+w.label+'</strong><small>'+w.why+'</small></div><b>›</b></button>').join('')+'</div>'+
+      '</section>'+
+    '</div>';
+  root.querySelectorAll('[data-go-validate]').forEach(b=>b.addEventListener('click',()=>navigate('validate')));
+}
+
+function renderSimpleValidation(root,state,navigate,step=0){
+  const steps=[
+    {title:'근거가 진짜 있나?',sub:'출처 없는 주장은 빼고, 확인된 근거만 남겨요.'},
+    {title:'어떤 거래가 위험한가?',sub:'AI가 사용자의 허용 범위를 벗어날 가능성을 간단히 봐요.'},
+    {title:'막으면 얼마나 줄어드나?',sub:'통제를 넣었을 때 손실이 얼마나 달라지는지 비교해요.'},
+    {title:'보험으로 만들 수 있나?',sub:'사고 빈도와 손해액으로 보험료 구조를 확인해요.'}
+  ];
+  const current=steps[step];
+  let body='';
+
+  if(step===0){
+    body='<div class="simple-proof-list">'+evidenceClaims.map(c=>{
+      const ok=c.score>=80;
+      return '<div class="simple-proof"><span class="'+(ok?'proof-ok':'proof-warn')+'">'+(ok?'✓':'!')+'</span><div><strong>'+c.claim+'</strong><small>'+c.source+'</small></div><b>'+(ok?'확인':'더 필요')+'</b></div>';
+    }).join('')+'</div>'+
+    '<div class="simple-tip">지금은 <strong>2개는 충분히 강하고, 2개는 추가 검증이 필요</strong>해요.</div>';
+  }
+
+  if(step===1){
+    const score=amrsScore(state), action=amrsAction(score);
+    body='<div class="simple-risk-score"><span>현재 거래 위험도</span><strong>'+score+'</strong><small>'+action[1]+'</small></div>'+
+      '<div class="simple-control-list">'+
+        simpleRange('permissionScope','AI가 허용범위를 벗어날 가능성',state.amrs.permissionScope,'낮음','높음')+
+        simpleRange('transactionSize','결제금액 위험',state.amrs.transactionSize,'작음','큼')+
+        simpleRange('humanConfirmation','사용자 확인 정도',state.amrs.humanConfirmation,'없음','강함')+
+      '</div>'+
+      '<div class="simple-tip">숫자를 움직여보면 <strong>언제 추가 인증이 필요한지</strong> 바로 보여요.</div>';
+  }
+
+  if(step===2){
+    const rows=simulationRows(state);
+    const base=rows[0], protectedRow=rows[4];
+    body='<div class="simple-input-pair">'+
+      '<label>거래 몇 건으로 볼까?<input type="number" value="'+state.simulation.transactions+'" min="1000" step="1000" data-simple-sim="transactions"></label>'+
+      '<label>사고율을 몇 %로 볼까?<input type="number" value="'+state.simulation.incidentRatePct+'" min="0" step="0.1" data-simple-sim="incidentRatePct"></label>'+
+      '</div>'+
+      '<div class="simple-before-after"><div><span>통제 없음</span><strong>₩'+n(base.expected)+'</strong><small>예상 손실</small></div><b>→</b><div class="after"><span>AgentSure 적용</span><strong>₩'+n(protectedRow.expected)+'</strong><small>예상 손실</small></div></div>'+
+      '<div class="simple-tip"><strong>현재 숫자는 가정값</strong>이에요. 실제 데이터가 들어오면 이 부분만 자동으로 바뀌게 됩니다.</div>';
+  }
+
+  if(step===3){
+    const m=insuranceMetrics(state);
+    body='<div class="simple-input-pair">'+
+      '<label>사고가 얼마나 자주?<input type="number" value="'+state.insurance.frequencyPct+'" min="0" step="0.1" data-simple-ins="frequencyPct"><small>%</small></label>'+
+      '<label>한 번 사고 나면 평균 얼마?<input type="number" value="'+state.insurance.severity+'" min="0" step="1000" data-simple-ins="severity"><small>원</small></label>'+
+      '</div>'+
+      '<div class="simple-insurance-answer"><span>예상 보험료 구조</span><strong>약 ₩'+n(m.premium)+'</strong><small>현재 가정 기준 · 실제 상품 요율 아님</small></div>'+
+      '<div class="simple-tip">여기서 중요한 건 정확한 가격보다 <strong>보험이 경제적으로 성립하는 구조인지</strong> 확인하는 거예요.</div>';
+  }
+
+  root.innerHTML=
+    '<div class="simple-wizard">'+
+      '<div class="simple-story-progress">'+steps.map((_,i)=>'<i class="'+(i<=step?'on':'')+'"></i>').join('')+'</div>'+
+      '<div class="simple-wizard-head"><span>'+(step+1)+' / '+steps.length+'</span><h2>'+current.title+'</h2><p>'+current.sub+'</p></div>'+
+      '<div class="simple-wizard-body">'+body+'</div>'+
+      '<div class="simple-wizard-actions">'+
+        (step>0?'<button class="simple-secondary" data-prev>이전</button>':'<button class="simple-secondary" data-home>홈</button>')+
+        '<button class="simple-primary" data-next>'+(step===steps.length-1?'결과 보기':'다음')+'</button>'+
+      '</div>'+
     '</div>';
 
-  const content=root.querySelector('[data-comp-content]');
+  root.querySelector('[data-home]')?.addEventListener('click',()=>navigate('home'));
+  root.querySelector('[data-prev]')?.addEventListener('click',()=>renderSimpleValidation(root,state,navigate,step-1));
+  root.querySelector('[data-next]')?.addEventListener('click',()=>{
+    if(step===steps.length-1) navigate('result');
+    else renderSimpleValidation(root,state,navigate,step+1);
+  });
+  root.querySelectorAll('[data-simple-amrs]').forEach(input=>input.addEventListener('input',()=>{
+    state.amrs[input.dataset.simpleAmrs]=Number(input.value);saveState(state);renderSimpleValidation(root,state,navigate,step);
+  }));
+  root.querySelectorAll('[data-simple-sim]').forEach(input=>input.addEventListener('change',()=>{
+    state.simulation[input.dataset.simpleSim]=Number(input.value);saveState(state);renderSimpleValidation(root,state,navigate,step);
+  }));
+  root.querySelectorAll('[data-simple-ins]').forEach(input=>input.addEventListener('change',()=>{
+    state.insurance[input.dataset.simpleIns]=Number(input.value);saveState(state);renderSimpleValidation(root,state,navigate,step);
+  }));
+}
+
+function simpleRange(key,title,value,left,right){
+  return '<label class="simple-range"><div><strong>'+title+'</strong><em>'+value+'</em></div><input type="range" min="0" max="100" value="'+value+'" data-simple-amrs="'+key+'"><small><span>'+left+'</span><span>'+right+'</span></small></label>';
+}
+
+function renderSimpleResult(root,state,navigate){
+  const score=judgeScore(state);
+  const verdict=simpleVerdict(state);
+  const weak=topWeaknesses(state);
+  const tier=score>=90?'대상권':score>=84?'최우수상권':score>=76?'입상권':'보강 필요';
+  root.innerHTML=
+    '<div class="simple-result">'+
+      '<section class="simple-result-hero '+verdict.tone+'"><span>현재 공모전 준비도</span><strong>'+n(score,1)+'</strong><h2>'+tier+'</h2><p>지금 기준으로 가장 먼저 고칠 부분까지 정리했어요.</p></section>'+
+      '<section class="simple-section"><div class="simple-section-title"><span>지금 할 일</span><small>위에서부터 하면 됩니다</small></div>'+
+        '<div class="simple-task-list">'+weak.map((w,i)=>'<div class="simple-task static"><span class="simple-task-num">'+(i+1)+'</span><div><strong>'+w.label+'</strong><small>'+w.why+'</small></div><span class="simple-mini-score">'+w.score+'</span></div>').join('')+'</div>'+
+      '</section>'+
+      '<section class="simple-section"><div class="simple-section-title"><span>한 줄 결론</span></div>'+
+        '<div class="simple-final-message"><strong>'+verdict.label+'</strong><p>'+verdict.copy+'</p></div>'+
+      '</section>'+
+      '<button class="simple-primary" data-recheck>다시 검증하기</button>'+
+      '<button class="simple-text-btn" data-advanced>상세 분석 보기</button>'+
+    '</div>';
+  root.querySelector('[data-recheck]').addEventListener('click',()=>navigate('validate'));
+  root.querySelector('[data-advanced]').addEventListener('click',()=>navigate('advanced'));
+}
+
+function renderAdvanced(root,state,navigate){
+  root.innerHTML=
+    '<div class="simple-advanced-head"><button class="simple-back" data-back>‹ 쉬운 화면으로</button><div><span>상세 분석</span><small>필요할 때만 보세요</small></div></div>'+
+    '<nav class="comp-tabs" aria-label="Competition Lab advanced">'+
+      '<button class="active" data-advanced-tab="overview">요약</button>'+
+      '<button data-advanced-tab="evidence">근거</button>'+
+      '<button data-advanced-tab="risk">위험점수</button>'+
+      '<button data-advanced-tab="simulation">시뮬레이션</button>'+
+      '<button data-advanced-tab="insurance">보험</button>'+
+      '<button data-advanced-tab="redteam">반박</button>'+
+      '<button data-advanced-tab="judge">심사</button>'+
+      '<button data-advanced-tab="compare">후보비교</button>'+
+    '</nav>'+
+    '<div class="comp-content" data-advanced-content></div>';
+  root.querySelector('[data-back]').addEventListener('click',()=>navigate('result'));
+  const content=root.querySelector('[data-advanced-content]');
   const renderers={
     overview:()=>renderOverview(content,state),
     evidence:()=>renderEvidence(content),
@@ -367,17 +515,46 @@ export function mountCompetitionLab(root){
     judge:()=>renderJudge(content,state),
     compare:()=>renderCompare(content)
   };
-
   function select(tab){
-    root.querySelectorAll('[data-comp-tab]').forEach(b=>b.classList.toggle('active',b.dataset.compTab===tab));
+    root.querySelectorAll('[data-advanced-tab]').forEach(b=>b.classList.toggle('active',b.dataset.advancedTab===tab));
     renderers[tab]();
   }
-
-  root.querySelectorAll('[data-comp-tab]').forEach(btn=>btn.addEventListener('click',()=>select(btn.dataset.compTab)));
-  root.querySelector('[data-comp-reset]').addEventListener('click',()=>{
-    localStorage.removeItem(STORAGE_KEY);
-    Object.assign(state,clone(defaultState));
-    select('overview');
-  });
+  root.querySelectorAll('[data-advanced-tab]').forEach(b=>b.addEventListener('click',()=>select(b.dataset.advancedTab)));
   select('overview');
+}
+
+
+export function mountCompetitionLab(root){
+  if(!root) return;
+  const state=loadState();
+  root.classList.add('competition-lab','competition-lab-simple');
+  root.innerHTML =
+    '<div class="comp-shell simple-shell">'+
+      '<header class="simple-topbar"><div><p class="eyebrow">ATLAS · DB 2027</p><h2>AgentSure</h2></div>'+
+      '<button class="simple-more" data-advanced-open type="button">상세</button></header>'+
+      '<main class="simple-main" data-simple-main></main>'+
+      '<nav class="simple-bottom-nav" aria-label="Research Lab">'+
+        '<button class="active" data-simple-nav="home"><span>⌂</span><b>홈</b></button>'+
+        '<button data-simple-nav="validate"><span>✓</span><b>검증</b></button>'+
+        '<button data-simple-nav="result"><span>◎</span><b>결과</b></button>'+
+      '</nav>'+
+    '</div>';
+
+  const main=root.querySelector('[data-simple-main]');
+
+  function navigate(view){
+    root.querySelectorAll('[data-simple-nav]').forEach(b=>b.classList.toggle('active',b.dataset.simpleNav===view));
+    if(view==='home') renderSimpleHome(main,state,navigate);
+    if(view==='validate') renderSimpleValidation(main,state,navigate,0);
+    if(view==='result') renderSimpleResult(main,state,navigate);
+    if(view==='advanced') {
+      root.querySelectorAll('[data-simple-nav]').forEach(b=>b.classList.remove('active'));
+      renderAdvanced(main,state,navigate);
+    }
+    main.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  root.querySelectorAll('[data-simple-nav]').forEach(btn=>btn.addEventListener('click',()=>navigate(btn.dataset.simpleNav)));
+  root.querySelector('[data-advanced-open]').addEventListener('click',()=>navigate('advanced'));
+  navigate('home');
 }
