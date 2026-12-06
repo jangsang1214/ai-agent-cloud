@@ -112,3 +112,7 @@ The expanded desk also includes six-symbol material-event review and browser-loc
 ## Quant Intelligence v0.3
 
 Open the dashboard's **퀀트 · 백테스트** section for historical-analog probability, chronological backtesting, forecast calibration/journal, bounded ticker scanning and portfolio risk. Source-qualified catalyst, options, order-flow and sentiment snapshots can also be imported. See [model, inputs and limitations](docs/QUANT_INTELLIGENCE.md). These are research estimates, not investment return guarantees or automated order signals.
+
+### 글로벌 주식 연구 모델
+
+글로벌 주식 학습 센터는 실제 거래소 주식 일봉의 표본 학습/시간순 검증을 보여줍니다. 전 세계 전체 학습이나 매매 신호가 아닙니다. 이용권한 있는 JSON을 브라우저 내 또는 오프라인 CLI에서 추가 학습할 수 있습니다. [방법과 한계](docs/global-learning.md)를 확인하세요.
