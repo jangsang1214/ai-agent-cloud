@@ -26,3 +26,8 @@ All simulation and premium values are marked as research/demo assumptions until 
 3. Korean legal and regulatory mapping
 4. Monte Carlo calibration and sensitivity analysis
 5. Exportable evidence ledger for the final PPT
+
+
+## Build validation
+
+The feature branch is verified by `.github/workflows/research-lab-ci.yml` using `npm run check`.
