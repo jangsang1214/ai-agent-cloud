@@ -133,3 +133,7 @@ structured snapshot. See [research desk data contract](docs/RESEARCH_SKILLS.md).
 No live subscription, financial account, or broker execution is enabled here.
 
 The expanded desk also includes six-symbol material-event review and browser-local deduplication, QLD price-level and leverage scenarios, IONQ reported growth/guidance/cash/dilution ratios, daily technical context, and a USD position-risk calculator. See [supplemental analytics](docs/TRADING_DESK.md).
+
+## Quant Intelligence v0.3
+
+Open the dashboard's **퀀트 · 백테스트** section for historical-analog probability, chronological backtesting, forecast calibration/journal, bounded ticker scanning and portfolio risk. Source-qualified catalyst, options, order-flow and sentiment snapshots can also be imported. See [model, inputs and limitations](docs/QUANT_INTELLIGENCE.md). These are research estimates, not investment return guarantees or automated order signals.

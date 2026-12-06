@@ -1,0 +1,16 @@
+#quantDesk { scroll-margin-top: 16px; }
+.quant-tools input { width: 108px; }
+.quant-tools input[type=file] { width: 210px; }
+.quant-section { border:1px solid #8492a344; border-radius:12px; margin:12px 0; padding:14px; min-width:0; }
+.quant-section h3 { margin:0 0 12px; font-size:1.05rem; }
+.quant-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:8px; margin:10px 0; }
+.quant-metrics > div { display:grid; gap:6px; border:1px solid #8392a32c; border-radius:9px; padding:10px; min-width:0; }
+.quant-metrics span { font-size:.8rem; opacity:.8; }
+.quant-metrics strong { font-size:1rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.quant-table { overflow-x:auto; max-width:100%; }
+.quant-table table { width:100%; border-collapse:collapse; text-align:left; font-size:.85rem; }
+.quant-table :is(th,td) { padding:8px; border-bottom:1px solid #8492a344; white-space:nowrap; }
+#quantDesk a { color:inherit; text-decoration:underline; }
+#quantDesk p { overflow-wrap:anywhere; }
+
+#quantDesk :is([data-q=batchSymbols],[data-q=positions]) { width:180px; }

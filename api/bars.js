@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     const symbol = assertPublicBarSymbol(req.query?.symbol);
     const requestedDays = Number(req.query?.days);
     const tradingDays = Number.isFinite(requestedDays)
-      ? Math.min(260, Math.max(60, Math.round(requestedDays)))
+      ? Math.min(500, Math.max(60, Math.round(requestedDays)))
       : 220;
     const result = await fetchYahooDailyBars({ symbol, tradingDays });
     res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
