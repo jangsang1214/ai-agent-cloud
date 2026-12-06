@@ -1,4 +1,4 @@
-import { fetchYahooDailyBars } from '../server/yahoo.js';
+import { dailyData } from '../server/data.js';
 import { apiErrorStatus, assertPublicBarSymbol, enforceBarRateLimit } from '../server/policy.js';
 
 export default async function handler(req, res) {
@@ -14,8 +14,8 @@ export default async function handler(req, res) {
     const tradingDays = Number.isFinite(requestedDays)
       ? Math.min(500, Math.max(60, Math.round(requestedDays)))
       : 220;
-    const result = await fetchYahooDailyBars({ symbol, tradingDays });
-    res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+    const result = await dailyData(symbol, tradingDays);
+    res.setHeader('Cache-Control', 'private, no-store');
     return res.status(200).json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';

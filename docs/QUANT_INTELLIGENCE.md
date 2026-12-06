@@ -42,3 +42,5 @@ Manual daily API lookup supports up to 500 sessions from the preexisting unoffic
 ## Validation
 
 Run `npm run check` (30 tests plus production build). Fixtures are explicitly synthetic; they verify algorithm correctness and guardrails, not profitability or real-market forecast accuracy. The existing stored QLD historical 15m snapshot was separately checked in the research engine, and correctly remains historical with VP unavailable. No market-data file, personal position or credentials are committed.
+
+**v0.4 update:** See [DATA_CONNECTIONS.md](DATA_CONNECTIONS.md) for server-side provider adapters, key/entitlement switches and the separate Data Connections center. Configured does not mean verified; no feed is automatically classified as material or used for live entry.

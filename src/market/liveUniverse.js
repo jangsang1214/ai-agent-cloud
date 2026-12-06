@@ -17,7 +17,7 @@ async function fetchBars(symbol, days = 220) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `Failed to load ${symbol}`);
   if (!Array.isArray(payload.bars) || payload.bars.length < 60) throw new Error(`Not enough bars for ${symbol}`);
-  return payload.bars;
+  return payload;
 }
 
 export async function loadLiveUniverse({ days = 220 } = {}) {
@@ -31,7 +31,9 @@ export async function loadLiveUniverse({ days = 220 } = {}) {
   for (const symbol of symbols) {
     pairs.push([symbol, await fetchBars(symbol, days)]);
   }
-  const barsBySymbol = Object.fromEntries(pairs);
+  const provenance = pairs[0][1];
+  if(pairs.some(([,p])=>p.source!==provenance.source||p.adjustment!==provenance.adjustment||p.asOf!==provenance.asOf))throw Error('종목/벤치마크 데이터 출처·조정방식·기준일 불일치');
+  const barsBySymbol = Object.fromEntries(pairs.map(([s,p])=>[s,p.bars]));
 
   const market = {
     benchmark: barsBySymbol.SPY,
@@ -56,7 +58,7 @@ export async function loadLiveUniverse({ days = 220 } = {}) {
 
   return {
     stocks: scanUniverse({ market, meta }),
-    source: 'YAHOO-EOD-TECHNICAL',
-    caveat: 'Keyless Yahoo Finance chart data (unofficial endpoint). Catalyst, Quality and Value remain neutral placeholders (50).'
+    source: provenance.source+' · EOD',
+    caveat: provenance.source+' · '+provenance.asOf+' ET · historical completed daily bars. Catalyst, Quality and Value remain neutral placeholders (50).'
   };
 }

@@ -25,7 +25,7 @@ export function mountResearch(root) {
   root.innerHTML=`
     <p class="eyebrow">ATLAS · 읽기 전용</p>
     <h2>QLD · IONQ · 단타 리서치</h2>
-    <p class="muted">공개 일봉과 직접 가져온 장중 자료를 분리합니다. 실시간 연결이나 자동 주문은 지원하지 않습니다.</p>
+    <p class="muted">공개 일봉과 직접 가져온 장중 자료를 분리합니다. 과거 분봉·공시·뉴스 API는 데이터 연결 센터에서 확인할 수 있습니다. 실시간 진입·자동 주문은 지원하지 않습니다.</p>
     <div class="research-controls">
       <label>분석 모드 <select data-r="profile"><option>QLD</option><option>IONQ</option><option value="DAY">단타</option><option value="WATCH">6종목 이벤트</option></select></label>
       <label data-r="symbolLabel" hidden>종목 <input data-r="symbol" value="QQQ" maxlength="10" autocomplete="off"></label>

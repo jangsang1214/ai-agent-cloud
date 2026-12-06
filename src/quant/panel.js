@@ -47,7 +47,7 @@ export function mountQuant(root){
   <section class="quant-section"><h3>02 · 순차 표본 외 검증</h3><div class="quant-metrics" data-q="backtest"></div><p class="muted">앞 60%는 초기 학습, 뒤 40%는 순차 평가. 신호 다음 시가 진입, 지정일 종가 청산. 보유 기간 중 중복 진입 없음. 비용 포함, 일종가 평가 손실만. 세금·환율·체결충격·상장폐지 편향 미반영.</p><div data-q="calibration" class="quant-table"></div></section>
   <section class="quant-section"><h3>03 · 예측 일지 / 검증</h3><div class="quant-metrics" data-q="journal"></div><div data-q="journalRows" class="quant-table"></div><p class="muted">이 브라우저에 저장됩니다. 이후 동일 출처·가격 조정방식 일봉을 읽을 때 결과 대조. 과거 시점 재현은 사전 기록 성과와 구분합니다. 매 새 일봉으로 유사 사례를 갱신하고 이전 순차 평가로 확률 보정을 참고합니다. 모델 파라미터 자동 최적화는 하지 않습니다.</p></section>
   <section class="quant-section"><h3>04 · 입력 유니버스 스캔 / 포트폴리오</h3><div class="research-controls"><label>보유 수량 (종목:주수)<input data-q="positions" placeholder="IONQ:70, QLD:50"></label><label>현금 USD<input data-q="cash" type="number" min="0" step=".01" value="0"></label><button class="ghost-btn" data-q="riskApply" type="button">포트폴리오 계산</button></div><div class="quant-table" data-q="ranking"></div><div class="quant-metrics" data-q="risk"></div><p class="muted">가져온 종목만 비교. 동일 기준일·벤치마크·실제 데이터만 순위화합니다. 20일 평균 거래대금 200만 USD, 주가 $5 이상. 포트폴리오는 현재 수량 고정, 과거 동일 거래일 가격으로 재현합니다.</p></section>
-  <section class="quant-section"><h3>05 · 이벤트 / 옵션 / 체결 / 심리</h3><div class="quant-metrics" data-q="extra"></div><div data-q="events"></div><p class="muted">이용권한이 있는 외부 스냅샷에 한해 계산합니다. 자동 뉴스·옵션·호가·기관수급 실시간 피드는 미연결입니다. 스냅샷의 출처 표기는 독립 검증을 대체하지 않습니다. 딜러 방향별 감마는 표시하지 않습니다.</p></section>
+  <section class="quant-section"><h3>05 · 이벤트 / 옵션 / 체결 / 심리</h3><div class="quant-metrics" data-q="extra"></div><div data-q="events"></div><p class="muted">이용권한이 있는 외부 스냅샷에 한해 계산합니다. 원본 API 조회는 데이터 연결 센터에서 가능합니다. 자동 점수 반영·실시간 기관수급은 미연결입니다. 스냅샷의 출처 표기는 독립 검증을 대체하지 않습니다. 딜러 방향별 감마는 표시하지 않습니다.</p></section>
   `;
   const $=k=>root.querySelector('[data-q="'+k+'"]');
   let series=[],active=null,latest=null,extras={},seq=0;
@@ -127,7 +127,7 @@ export function mountQuant(root){
     try{
       const a=await get(symbol),b=symbol===bench?a:await get(bench).catch(()=>null);
       if(request!==seq)return;
-      if(b&&a.adjustment!==b.adjustment)throw Error('종목과 벤치마크의 가격 조정 방식 불일치');
+      if(b&&(a.adjustment!==b.adjustment||a.source!==b.source||a.asOf!==b.asOf))throw Error('종목과 벤치마크의 가격 조정 방식 불일치');
       active=dataset(marketInput(a,symbol,bench,b));series=[active];
       info(active.bars.length+'개 완료 일봉 · '+(b?'벤치마크 포함':'벤치마크 미확인 · 종목 단독 추정')+' · 실시간 가격 아님');safeRender();
     }catch(e){if(request===seq){clearData();info('실제 데이터 조회 실패: '+e.message+'. 연습 데이터로 대체하지 않았습니다.');}}
@@ -143,7 +143,7 @@ export function mountQuant(root){
         info(symbol+' 조회 중 · '+loaded.length+'/'+symbols.length);
         try{
           const a=symbol===bench?peer:await get(symbol);
-          if(a.adjustment!==peer.adjustment)throw Error('가격 조정 불일치');
+          if((a.adjustment!==peer.adjustment||a.source!==peer.source||a.asOf!==peer.asOf))throw Error('가격 조정 불일치');
           loaded.push(dataset(marketInput(a,symbol,bench,peer)));
         }catch(e){failed.push(symbol);}
       }

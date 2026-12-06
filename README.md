@@ -48,38 +48,13 @@ npm test
 npm run dev
 ```
 
-## Connect real U.S. market data
+## Connect real U.S. market data (v0.4)
 
-ATLAS uses Massive (formerly Polygon.io) behind a server-side proxy so the API key is never placed in browser-side `VITE_*` variables.
+Open **데이터 연결** to view per-feed configuration and actual query results.
 
-1. Copy `.env.example` to `.env`.
-2. Add your key:
+Use the server-only variables in `.env.example`. On a private deployment with confirmed data rights, enable Massive using `MASSIVE_API_KEY` and `ATLAS_LICENSED_DATA=true`. Configure `SEC_USER_AGENT` with a real contact. US Treasury and BLS public series need no API key. Optional paid-entitlement endpoints remain disabled by default; no subscription is purchased. The existing unofficial Yahoo endpoint is opt-in, rather than a silent fallback.
 
-```bash
-MASSIVE_API_KEY=your_key_here
-```
-
-3. Start the app:
-
-```bash
-npm run dev
-```
-
-4. The local Vite server exposes single-ticker history:
-
-```text
-GET /api/bars?symbol=LRCX&days=220
-```
-
-For Vercel deployments these server routes are available:
-
-```text
-GET /api/bars?symbol=LRCX&days=220
-GET /api/universe?pages=20
-GET /api/grouped?date=YYYY-MM-DD
-```
-
-`/api/universe` and `/api/grouped` are the basis for scanning the U.S. market at scale instead of requesting 200 historical bars separately for every ticker.
+See [DATA_CONNECTIONS.md](docs/DATA_CONNECTIONS.md) for details, coverage, conditions, API routes, and validation. The existing daily price engines use the same route; raw supplemental data is available separately.
 
 ## Architecture
 

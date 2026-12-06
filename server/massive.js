@@ -1,5 +1,6 @@
 const API_BASE = 'https://api.massive.com';
-const DEFAULT_TIMEOUT_MS = 8000;
+const DEFAULT_TIMEOUT_MS = 6500;
+const requestTimes = [];
 
 function isoDate(date) {
   return date.toISOString().slice(0, 10);
@@ -24,12 +25,19 @@ function normalizeDate(value) {
   return input;
 }
 
-async function massiveRequest(url, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS) {
+export async function massiveRequest(url, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS) {
+  const target = new URL(url);
+  if (target.origin !== API_BASE) throw Object.assign(new Error('Unexpected Massive host'), {statusCode:502});
+  requireKey(apiKey);
+  // Best-effort per-instance quota protection; provider 429 still authoritative.
+  const now=Date.now();while(requestTimes.length && now-requestTimes[0]>=60000)requestTimes.shift();
+  if(requestTimes.length>=5)throw Object.assign(new Error('Free plan request budget exhausted; retry in one minute'),{statusCode:429});
+  requestTimes.push(now);
   let response;
   try {
     response = await fetch(url, {
       headers: { Authorization: `Bearer ${requireKey(apiKey)}` },
-      signal: AbortSignal.timeout(timeoutMs)
+      signal: AbortSignal.timeout(timeoutMs), redirect: 'error'
     });
   } catch (error) {
     const wrapped = new Error(error?.name === 'TimeoutError' ? 'Massive request timed out' : 'Massive request failed');
@@ -39,9 +47,9 @@ async function massiveRequest(url, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS) {
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = payload?.error || payload?.message || `Massive request failed (${response.status})`;
+    const message = `Massive request failed (${response.status})`;
     const error = new Error(message);
-    error.statusCode = response.status === 429 ? 429 : 502;
+    error.statusCode = [401,403,429].includes(response.status) ? response.status : 502;
     throw error;
   }
   return payload;
@@ -50,9 +58,9 @@ async function massiveRequest(url, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS) {
 export async function fetchMassiveDailyBars({ symbol, tradingDays = 220, apiKey = process.env.MASSIVE_API_KEY }) {
   const ticker = normalizeSymbol(symbol);
   const days = Math.max(30, Math.min(1000, Number(tradingDays) || 220));
-  const to = new Date();
+  const to = new Date(Date.now()-86400000);
   const from = new Date(to);
-  from.setUTCDate(from.getUTCDate() - Math.ceil(days * 1.75));
+  from.setUTCDate(from.getUTCDate() - Math.min(729,Math.ceil(days * 1.75)));
 
   const url = new URL(`${API_BASE}/v2/aggs/ticker/${encodeURIComponent(ticker)}/range/1/day/${isoDate(from)}/${isoDate(to)}`);
   url.searchParams.set('adjusted', 'true');
@@ -73,7 +81,7 @@ export async function fetchMassiveDailyBars({ symbol, tradingDays = 220, apiKey 
   })).filter((bar) => [bar.open, bar.high, bar.low, bar.close, bar.volume].every(Number.isFinite));
 
   if (bars.length < 30) throw new Error(`Not enough daily bars returned for ${ticker}`);
-  return { symbol: ticker, source: 'massive', bars };
+  return { symbol: ticker, source: 'massive', adjustment:'split-adjusted', bars };
 }
 
 export async function fetchActiveStockUniverse({ maxPages = 3, apiKey = process.env.MASSIVE_API_KEY } = {}) {
