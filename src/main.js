@@ -8,6 +8,7 @@ import { mountQuant } from './quant/panel.js';
 import { mountData } from './dataPanel.js';
 import { mountGlobal } from './global/panel.js';
 import { mountCompetitionLab } from './competitionLab.js';
+import { mountEvaluation } from './evaluation/panel.js';
 
 const app = document.querySelector('#app');
 
@@ -137,21 +138,17 @@ function topReasons(stock, limit = 3) {
 
 function shell() {
   app.innerHTML = `
-    <div class="app-shell beginner-shell">
+    <div class="app-shell beginner-shell atlas-shell">
       <aside class="sidebar">
         <div class="brand">
           <div class="brand-mark">A</div>
           <div><strong>ATLAS</strong><span>TRADING OS</span></div>
         </div>
-        <nav class="nav-list" aria-label="Primary">
-          <button class="nav-item active">한눈에 보기</button>
-          <button class="nav-item" id="researchDeskNav" type="button">트레이딩 데스크</button>
-          <button class="nav-item" disabled title="Coming next">전체 종목 찾기</button>
-          <button class="nav-item" id="quantDeskNav" type="button">퀀트 · 백테스트</button>
-          <button class="nav-item" id="globalDeskNav" type="button">글로벌 주식 학습</button>
-          <button class="nav-item" id="dataDeskNav" type="button">데이터 연결</button>
-          <button class="nav-item" id="competitionLabNav" type="button">Research Lab</button>
-          <button class="nav-item" disabled title="Coming next">내 포트폴리오</button>
+        <nav class="nav-list" aria-label="주요 메뉴">
+          <button class="nav-item active" data-view="evaluation" type="button" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5M8 10.5h5M10.5 8v5"/></svg></span>주식 평가</button>
+          <button class="nav-item" data-view="market" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l5-5 4 3 6-8M16 6h4v4"/></svg></span>시장·관심종목</button>
+          <button class="nav-item" data-view="research" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7l-6 9a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-9V3M7 15h10"/></svg></span>리서치</button>
+          <button class="nav-item" data-view="data" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span>데이터</button>
         </nav>
         <div class="side-note">
           <span>ATLAS 원칙</span>
@@ -161,11 +158,30 @@ function shell() {
       </aside>
 
       <main class="workspace">
+        <section class="atlas-view" id="evaluationView" aria-label="주식 평가"></section>
+        <section class="atlas-view" id="researchView" hidden aria-label="리서치">
+          <header class="atlas-view-header"><h1>리서치</h1><p>더 깊게 분석하고 싶은 도구를 선택하세요.</p></header>
+          <nav class="research-tabs" aria-label="리서치 도구">
+            <button type="button" class="active" data-research="researchDesk" aria-pressed="true">트레이딩 분석</button>
+            <button type="button" data-research="quantDesk" aria-pressed="false">퀀트·백테스트</button>
+            <button type="button" data-research="globalDesk" aria-pressed="false">글로벌 학습</button>
+            <button type="button" data-research="competitionLab" aria-pressed="false">Research Lab</button>
+          </nav>
+          <section class="panel" id="researchDesk"></section>
+          <section class="panel" id="quantDesk" hidden></section>
+          <section class="panel" id="globalDesk" hidden></section>
+          <section class="panel" id="competitionLab" hidden></section>
+        </section>
+        <section class="atlas-view" id="dataView" hidden aria-label="데이터">
+          <header class="atlas-view-header"><h1>데이터 연결</h1><p>실제 연결 여부와 데이터 출처를 검증하세요.</p></header>
+          <section class="panel" id="dataDesk"></section>
+        </section>
+        <section class="atlas-view" id="marketView" hidden aria-label="시장과 관심종목">
         <header class="topbar beginner-topbar">
           <div>
             <p class="eyebrow">미국주식 의사결정 도우미</p>
-            <h1>그래서 지금, 뭘 하면 돼?</h1>
-            <p class="top-intro">복잡한 지표는 뒤로 숨기고, 먼저 행동과 이유를 보여줍니다.</p>
+            <h1>시장과 관심종목</h1>
+            <p class="top-intro">시장 흐름과 관심종목을 한눈에 확인하세요. 실제 일봉을 조회하려면 데이터 버튼을 누르세요.</p>
           </div>
           <div class="top-actions">
             <button id="expertModeBtn" class="ghost-btn mode-btn" type="button">전문가 보기</button>
@@ -202,12 +218,6 @@ function shell() {
             </div>
           </div>
         </section>
-
-        <section class="panel" id="researchDesk"></section>
-        <section class="panel" id="quantDesk"></section>
-        <section class="panel" id="dataDesk"></section>
-        <section class="panel" id="globalDesk"></section>
-        <section class="panel" id="competitionLab"></section>
 
         <section class="panel setups-panel beginner-setups">
           <div class="section-row">
@@ -285,6 +295,7 @@ function shell() {
           <span>ATLAS · 판단을 대신하지 않고 근거를 정리합니다</span>
           <span id="footerSource">연습용 가격 데이터 · 계산 지표</span>
         </footer>
+        </section>
       </main>
     </div>
   `;
@@ -302,7 +313,7 @@ function renderDataMode() {
   const message = document.querySelector('#systemMessage');
   const live = state.dataMode === 'live';
   button.disabled = state.loadingLive;
-  label.textContent = state.loadingLive ? '불러오는 중…' : live ? '실제 일봉 기술지표' : '연습 데이터';
+  label.textContent = state.loadingLive ? '불러오는 중…' : live ? '실제 일봉 기술지표' : '실제 일봉 불러오기';
   button.classList.toggle('is-live', live);
   document.querySelector('#sourceMode').textContent = live ? '일봉' : '연습';
   document.querySelector('#expertSourceMode').textContent = live ? 'EOD' : 'DEMO';
@@ -621,16 +632,36 @@ function renderAll() {
   renderDecision();
 }
 
+const viewIds={evaluation:'evaluationView',market:'marketView',research:'researchView',data:'dataView'};
+function openView(name){
+  if(!Object.hasOwn(viewIds,name))return;
+  for(const [key,id] of Object.entries(viewIds))document.getElementById(id).hidden=key!==name;
+  for(const button of document.querySelectorAll('[data-view]')){
+    const active=button.dataset.view===name;button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  }
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function openResearchTab(id){
+  for(const key of ['researchDesk','quantDesk','globalDesk','competitionLab'])document.getElementById(key).hidden=key!==id;
+  for(const button of document.querySelectorAll('[data-research]')){
+    const active=button.dataset.research===id;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+  }
+}
 shell();
 mountResearch(document.querySelector('#researchDesk'));
 mountQuant(document.querySelector('#quantDesk'));
 mountData(document.querySelector('#dataDesk'));
 mountGlobal(document.querySelector('#globalDesk'));
-document.querySelector('#globalDeskNav')?.addEventListener('click',()=>document.querySelector('#globalDesk')?.scrollIntoView({behavior:'smooth'}));
 mountCompetitionLab(document.querySelector('#competitionLab'));
-document.querySelector('#dataDeskNav')?.addEventListener('click',()=>document.querySelector('#dataDesk')?.scrollIntoView({behavior:'smooth'}));
-document.querySelector('#quantDeskNav')?.addEventListener('click',()=>document.querySelector('#quantDesk')?.scrollIntoView({behavior:'smooth'}));
-document.querySelector('#researchDeskNav')?.addEventListener('click',()=>document.querySelector('#researchDesk')?.scrollIntoView({behavior:'smooth'}));
-document.querySelector('#competitionLabNav')?.addEventListener('click',()=>document.querySelector('#competitionLab')?.scrollIntoView({behavior:'smooth'}));
+mountEvaluation(document.querySelector('#evaluationView'),{openResearch(symbol){
+  openView('research');openResearchTab('researchDesk');
+  const profile=document.querySelector('[data-r="profile"]'),input=document.querySelector('[data-r="symbol"]');
+  if(['QLD','IONQ'].includes(symbol)){profile.value=symbol;}else{profile.value='DAY';input.value=symbol;}
+  profile.dispatchEvent(new Event('change'));
+}});
+document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>openView(button.dataset.view)));
+document.querySelectorAll('[data-research]').forEach(button=>button.addEventListener('click',()=>openResearchTab(button.dataset.research)));
 bind();
 renderAll();
+openView('evaluation');
