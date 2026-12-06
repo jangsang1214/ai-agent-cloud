@@ -434,7 +434,7 @@ function renderDetail() {
 
     <div class="price-plan">
       <div class="price-plan-head">
-        <div><p class="mini-title">가격은 이렇게 읽으면 됩니다</p><h3>현재가 $${s.price}</h3></div>
+        <div><p class="mini-title">가격은 이렇게 읽으면 됩니다</p><h3>${state.dataMode==='live'?'마지막 정규장 종가':'연습 가격'} $${s.price}</h3></div>
         <span class="plan-note">예측값이 아니라 대응 기준</span>
       </div>
       <div class="plain-trade-grid">
@@ -507,7 +507,7 @@ function renderCompare() {
   const other = state.selected.ticker === 'IONQ'
     ? ranked.find(stock => stock.ticker !== 'IONQ')
     : state.universe.find(stock => stock.ticker === 'IONQ');
-  if (!other) return;
+  if (!other) {panel.hidden=true;panel.innerHTML='';return;}
   const compared = compareSetup(state.selected, other);
   panel.hidden = false;
   panel.innerHTML = compared.map(({ stock, upside, downside, rewardRisk }) => `
