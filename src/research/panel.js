@@ -1,5 +1,7 @@
 import {parseQuestion} from '../evaluation/model.js';
 import {buildResearch,verifyEvidence,evidenceKinds,researchChecklist,sourceLinks} from './model.js';
+import {analystTeam,exportReport} from './studio.js';
+import {updateJournal} from './workspace.js';
 import './panel.css';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -62,17 +64,20 @@ function timeout(signal,ms){return AbortSignal.any([signal,AbortSignal.timeout(m
 export function mountResearchOverview(root,{openTool}={}){
   root.innerHTML='<div class="rr-intro"><div><p class="rr-eyebrow"><i></i> ATLAS RESEARCH STUDIO</p><h1>한 종목을 깊게 연구하세요.</h1><p>종목명만 입력하면 차트, 과거 검증, 확인해야 할 뉴스를 연결합니다.</p></div><span class="rr-tag">개인 연구용 · 주문 없음</span></div>'+
   '<section class="rr-card rr-query"><form data-rr="form"><label>어떤 종목을 연구할까요?<input data-rr="query" maxlength="240" placeholder="예: 아이온큐 전망, QLD, NVDA" autocomplete="off" value="IONQ"></label><label>연구 기간<select data-rr="horizon"><option value="1">다음 거래일</option><option value="5">5거래일</option><option value="10">10거래일</option></select></label><label>상승 목표<select data-rr="target"><option value="2">+2%</option><option value="5" selected>+5%</option><option value="10">+10%</option></select></label><button class="eval-submit" type="submit" data-rr="run">리서치 실행 →</button></form><div class="eval-quick"><span>빠른 종목</span>'+quick.map(x=>'<button type="button" data-rr-symbol="'+x+'">'+x+'</button>').join('')+'</div><p class="rr-help">미국 상장 주식·ETF · 완료 일봉 최대 500개 요청 · 무료 한도에 따라 범위 축소 가능</p></section>'+
-  '<section data-rr="status" class="rr-status-area" aria-live="polite" hidden></section><section data-rr="report" hidden></section>'+
+  '<section data-rr="status" class="rr-status-area" aria-live="polite" hidden></section><section class="rr-card" data-rr="director" hidden><div class="rr-section-title"><div><p class="rr-eyebrow">RESEARCH TEAM · 6 MODULES</p><h3>6개 관점 종합 분석</h3></div><button class="eval-ghost" data-rr="export" type="button">보고서 저장</button></div><p data-rr="directorSummary" class="rr-status warn"></p><div class="rr-roles" data-rr="roles"></div><p class="rr-help" data-rr="journalStatus" role="status"></p><div class="rr-note-actions"><button type="button" class="eval-ghost" data-rr-tool="journalDesk">예측 검증 일지 →</button><button type="button" class="eval-ghost" data-rr-tool="compareDesk">종목 비교·보유 →</button></div><p class="rr-help">독립 규칙 기반 분석 모듈입니다. 6개의 외부 AI 모델이 토론하는 방식이 아니며, 수신하지 않은 데이터를 임의 평가하지 않습니다.</p></section><section data-rr="report" hidden></section>'+
   '<section class="rr-card" data-rr="evidence" hidden><div class="rr-section-title"><div><p class="rr-eyebrow">04 · EVIDENCE</p><h3>공시·뉴스·거시 원문</h3></div><button class="eval-ghost" data-rr="loadEvidence" type="button">근거 가져오기</button></div><p class="rr-help">설정된 기존 API에서 원문 목록을 수집합니다. 기사 및 공시 내용의 중대성·가이던스를 자동 확정하지 않으며 기술 점수에 섞지 않습니다.</p><div data-rr="evidenceOut" class="rr-evidence-grid" aria-live="polite"></div><div data-rr="checklist" class="rr-checklist"></div><div data-rr="links" class="rr-links"></div></section>'+
   '<section class="rr-card" data-rr="notebook" hidden><div class="rr-section-title"><div><p class="rr-eyebrow">05 · RESEARCH NOTE</p><h3>내 투자 논리 기록</h3></div><span class="rr-tag">이 브라우저에 저장</span></div><label for="rrNote">확인한 근거, 반대 시나리오, 다음 확인 조건</label><textarea id="rrNote" data-rr="note" rows="4" maxlength="4000" placeholder="예: 가이던스 원문 확인 후 판단. 기술적 무효화 조건…"></textarea><div class="rr-note-actions"><button class="eval-ghost" data-rr="save" type="button">메모 저장</button><span data-rr="noteStatus" role="status"></span></div></section>'+
   '<section data-rr="start" class="rr-start"><p class="rr-eyebrow">한 번의 리서치, 세 가지 질문</p><div class="rr-start-grid"><article><span>01</span><h3>지금 구조가 어떤가?</h3><p>기술 점수 · OTE · 유동성 · 거래량</p></article><article><span>02</span><h3>과거엔 어땠나?</h3><p>유사 사례와 표본 외 검증 · 비용과 낙폭</p></article><article><span>03</span><h3>무엇을 더 확인해야 하나?</h3><p>공시·뉴스 원문 · 사업 위험 · 나의 기록</p></article></div></section>'+
   '<section class="rr-tools"><div class="rr-section-title"><div><p class="rr-eyebrow">DEEPER WORKSPACE</p><h3>고급 연구 도구</h3></div></div><div class="rr-start-grid rr-tool-grid">'+[['researchDesk','장중 트레이딩','분봉·실제 체결 VP·VWAP·리테스트'],['quantDesk','퀀트 실험실','유니버스 스캔·백테스트·예측 일지'],['globalDesk','글로벌 학습','국가별 검증·데이터 가져오기'],['competitionLab','공모전 연구실','AgentSure · DB 금융공모전 연구']].map(([id,name,desc])=>'<button type="button" data-rr-tool="'+id+'"><strong>'+name+' <span>↗</span></strong><small>'+desc+'</small></button>').join('')+'</div></section>'+
   '<p class="rr-help">재정 자문가가 아닌 연구 도구입니다. 기술 점수·유사 사례·수신된 사실은 별개입니다. 자동 매매 및 보장 수익 없음.</p>';
   const $=k=>root.querySelector('[data-rr="'+k+'"]');
-  let sequence=0,controller=null,current=null,researchSymbol=null,evidenceController=null,loaded=null;
+  let sequence=0,controller=null,current=null,researchSymbol=null,evidenceController=null,loaded=null,evidenceState=[];
+  function renderDirector(){if(!current)return;const t=analystTeam(current,evidenceState);$('director').hidden=false;$('directorSummary').textContent=t.summary+(t.gaps.length?' · 미수신: '+t.gaps.join(', '):'');$('roles').innerHTML=t.roles.map(x=>'<article class="rr-role"><span class="rr-eyebrow">'+esc(x.name)+'</span><strong class="rr-tag '+x.tone+'">'+esc(x.headline)+'</strong><p>'+esc(x.body)+'</p><small>다음 확인: '+esc(x.next)+'</small></article>').join('');}
+  function record(){try{$('journalStatus').textContent=updateJournal(current,loaded.a);}catch{$('journalStatus').textContent='일지 저장 실패 · 브라우저 저장 공간 확인';}}
+  $('export').onclick=()=>{if(!current)return;const blob=new Blob([exportReport(current,evidenceState,$('note').value)],{type:'text/markdown;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ATLAS-'+current.evaluation.question.symbol+'-'+current.evaluation.asOf+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   function reset(){
-    ++sequence;controller?.abort();evidenceController?.abort();current=null;researchSymbol=null;loaded=null;
-    for(const k of ['report','evidence','notebook','status'])$(k).hidden=true;
+    ++sequence;controller?.abort();evidenceController?.abort();current=null;researchSymbol=null;loaded=null;evidenceState=[];
+    for(const k of ['report','director','evidence','notebook','status'])$(k).hidden=true;
     $('start').hidden=false;$('run').disabled=false;$('loadEvidence').disabled=false;
     $('report').replaceChildren();$('evidenceOut').replaceChildren();
   }
@@ -97,7 +102,9 @@ export function mountResearchOverview(root,{openTool}={}){
       $('evidence').hidden=false;$('notebook').hidden=false;$('evidenceOut').textContent='아직 요청하지 않은 근거입니다. 버튼을 누르면 연결된 데이터만 조회합니다.';
       $('checklist').innerHTML='<strong>반드시 확인할 질문 · 아직 검증하지 않음</strong><ul>'+researchChecklist(q.symbol).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
       $('links').innerHTML=sourceLinks(q.symbol).map(([name,url])=>link(name,url)).join('');
+      renderDirector();record();
       const saved=readNotes()[q.symbol];$('note').value=typeof saved?.text==='string'?saved.text:'';$('noteStatus').textContent=saved?.updated?'저장 '+new Date(saved.updated).toLocaleString('ko-KR'):'';
+      $('loadEvidence').click();
     }catch(e){if(id===sequence){status(e.name==='TimeoutError'?'조회 시간 초과 · 다시 시도해 주세요.':(e.message||'실제 일봉 확인 실패')+' · 연습 데이터로 대체하지 않습니다.');$('start').hidden=false;}}
     finally{if(id===sequence)$('run').disabled=false;}
   }
@@ -105,8 +112,8 @@ export function mountResearchOverview(root,{openTool}={}){
   $('query').addEventListener('input',reset);
   for(const k of ['horizon','target'])$(k).addEventListener('change',()=>{
     if(!loaded)return; // in-progress fetch uses the latest selected settings
-    try{current=buildResearch(loaded.q,loaded.a,loaded.b,{horizon:Number($('horizon').value),target:Number($('target').value)});$('report').innerHTML=reportMarkup(current);$('status').hidden=true;}
-    catch(e){current=null;$('report').hidden=true;status(e.message);}
+    try{current=buildResearch(loaded.q,loaded.a,loaded.b,{horizon:Number($('horizon').value),target:Number($('target').value)});$('report').innerHTML=reportMarkup(current);$('status').hidden=true;renderDirector();record();}
+    catch(e){current=null;$('report').hidden=true;$('director').hidden=true;status(e.message);}
   });
   $('loadEvidence').onclick=async()=>{
     if(!current)return;const id=sequence,symbol=researchSymbol;
@@ -121,8 +128,8 @@ export function mountResearchOverview(root,{openTool}={}){
         try{const d=verifyEvidence(e.kind,symbol,await json('/api/data?'+new URLSearchParams({kind:e.kind,symbol}),timeout(signal,20000)));return {...e,state:d.items.length?'received':'empty',data:d};}
         catch(err){return {...e,state:'failed',message:err.message||'자료 수신 실패'};}
       }));
-      if(id===sequence&&!signal.aborted)$('evidenceOut').innerHTML=result.map(evidenceMarkup).join('');
-    }catch(e){if(id===sequence&&!signal.aborted)$('evidenceOut').textContent='근거 조회 실패: '+e.message+' · 원문 링크를 이용해 확인하세요.';}
+      if(id===sequence&&!signal.aborted){evidenceState=result;$('evidenceOut').innerHTML=result.map(evidenceMarkup).join('');renderDirector();}
+    }catch(e){if(id===sequence&&!signal.aborted){evidenceState=evidenceKinds.map(x=>({...x,state:'failed',message:e.message}));$('evidenceOut').textContent='근거 조회 실패: '+e.message+' · 원문 링크를 이용해 확인하세요.';renderDirector();}}
     finally{if(id===sequence)$('loadEvidence').disabled=false;}
   };
   $('save').onclick=()=>{

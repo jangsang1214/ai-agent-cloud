@@ -10,6 +10,7 @@ import { mountGlobal } from './global/panel.js';
 import { mountCompetitionLab } from './competitionLab.js';
 import { mountEvaluation } from './evaluation/panel.js';
 import { mountResearchOverview } from './research/panel.js';
+import { mountJournal,mountComparison } from './research/workspace.js';
 
 const app = document.querySelector('#app');
 
@@ -164,12 +165,16 @@ function shell() {
           <header class="atlas-view-header"><p class="eyebrow">리서치 / WORKSPACE</p></header>
           <nav class="research-tabs" aria-label="리서치 도구">
             <button type="button" class="active" data-research="researchOverview" aria-pressed="true">종합 리서치</button>
+            <button type="button" data-research="compareDesk" aria-pressed="false">종목 비교·보유</button>
+            <button type="button" data-research="journalDesk" aria-pressed="false">검증 일지</button>
             <button type="button" data-research="researchDesk" aria-pressed="false">장중 트레이딩</button>
             <button type="button" data-research="quantDesk" aria-pressed="false">퀀트·백테스트</button>
             <button type="button" data-research="globalDesk" aria-pressed="false">글로벌 학습</button>
             <button type="button" data-research="competitionLab" aria-pressed="false">공모전 연구실</button>
           </nav>
           <section id="researchOverview" aria-label="종합 리서치"></section>
+          <section id="compareDesk" aria-label="종목 비교·보유" hidden></section>
+          <section id="journalDesk" aria-label="검증 일지" hidden></section>
           <section class="panel" id="researchDesk" hidden></section>
           <section class="panel" id="quantDesk" hidden></section>
           <section class="panel" id="globalDesk" hidden></section>
@@ -646,7 +651,7 @@ function openView(name){
   window.scrollTo({top:0,behavior:'instant'});
 }
 function openResearchTab(id){
-  for(const key of ['researchOverview','researchDesk','quantDesk','globalDesk','competitionLab'])document.getElementById(key).hidden=key!==id;
+  for(const key of ['researchOverview','compareDesk','journalDesk','researchDesk','quantDesk','globalDesk','competitionLab'])document.getElementById(key).hidden=key!==id;
   for(const button of document.querySelectorAll('[data-research]')){
     const active=button.dataset.research===id;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   }
@@ -669,6 +674,8 @@ const overview=mountResearchOverview(document.querySelector('#researchOverview')
   }
   openResearchTab(id);window.scrollTo({top:0,behavior:'instant'});
 }});
+mountJournal(document.querySelector('#journalDesk'));
+mountComparison(document.querySelector('#compareDesk'),{openResearch(symbol){openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});window.scrollTo({top:0,behavior:'instant'});}});
 mountEvaluation(document.querySelector('#evaluationView'),{openResearch(symbol){
   openView('research');openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});
 }});
