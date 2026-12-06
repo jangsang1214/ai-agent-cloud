@@ -5,7 +5,7 @@ import { adjustedScore, compareSetup, portfolioStats, rankStocks } from './engin
 import { loadLiveUniverse } from './market/liveUniverse.js';
 import { mountResearch } from './researchPanel.js';
 import { mountQuant } from './quant/panel.js';
-import { mountData } from './dataPanel.js';
+import { mountData } from './dataPanel.js';\nimport { mountCompetitionLab } from './competitionLab.js';
 
 const app = document.querySelector('#app');
 
@@ -146,7 +146,7 @@ function shell() {
           <button class="nav-item" id="researchDeskNav" type="button">트레이딩 데스크</button>
           <button class="nav-item" disabled title="Coming next">전체 종목 찾기</button>
           <button class="nav-item" id="quantDeskNav" type="button">퀀트 · 백테스트</button>
-          <button class="nav-item" id="dataDeskNav" type="button">데이터 연결</button>
+          <button class="nav-item" id="dataDeskNav" type="button">데이터 연결</button>\n          <button class="nav-item" id="competitionLabNav" type="button">Research Lab</button>
           <button class="nav-item" disabled title="Coming next">내 포트폴리오</button>
         </nav>
         <div class="side-note">
@@ -201,7 +201,7 @@ function shell() {
 
         <section class="panel" id="researchDesk"></section>
         <section class="panel" id="quantDesk"></section>
-        <section class="panel" id="dataDesk"></section>
+        <section class="panel" id="dataDesk"></section>\n        <section class="panel" id="competitionLab"></section>
 
         <section class="panel setups-panel beginner-setups">
           <div class="section-row">
@@ -618,9 +618,9 @@ function renderAll() {
 shell();
 mountResearch(document.querySelector('#researchDesk'));
 mountQuant(document.querySelector('#quantDesk'));
-mountData(document.querySelector('#dataDesk'));
+mountData(document.querySelector('#dataDesk'));\nmountCompetitionLab(document.querySelector('#competitionLab'));
 document.querySelector('#dataDeskNav')?.addEventListener('click',()=>document.querySelector('#dataDesk')?.scrollIntoView({behavior:'smooth'}));
 document.querySelector('#quantDeskNav')?.addEventListener('click',()=>document.querySelector('#quantDesk')?.scrollIntoView({behavior:'smooth'}));
-document.querySelector('#researchDeskNav')?.addEventListener('click',()=>document.querySelector('#researchDesk')?.scrollIntoView({behavior:'smooth'}));
+document.querySelector('#researchDeskNav')?.addEventListener('click',()=>document.querySelector('#researchDesk')?.scrollIntoView({behavior:'smooth'}));\ndocument.querySelector('#competitionLabNav')?.addEventListener('click',()=>document.querySelector('#competitionLab')?.scrollIntoView({behavior:'smooth'}));
 bind();
 renderAll();
