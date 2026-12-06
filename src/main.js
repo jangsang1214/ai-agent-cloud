@@ -9,6 +9,7 @@ import { mountData } from './dataPanel.js';
 import { mountGlobal } from './global/panel.js';
 import { mountCompetitionLab } from './competitionLab.js';
 import { mountEvaluation } from './evaluation/panel.js';
+import { mountResearchOverview } from './research/panel.js';
 
 const app = document.querySelector('#app');
 
@@ -160,14 +161,16 @@ function shell() {
       <main class="workspace">
         <section class="atlas-view" id="evaluationView" aria-label="주식 평가"></section>
         <section class="atlas-view" id="researchView" hidden aria-label="리서치">
-          <header class="atlas-view-header"><h1>리서치</h1><p>더 깊게 분석하고 싶은 도구를 선택하세요.</p></header>
+          <header class="atlas-view-header"><p class="eyebrow">리서치 / WORKSPACE</p></header>
           <nav class="research-tabs" aria-label="리서치 도구">
-            <button type="button" class="active" data-research="researchDesk" aria-pressed="true">트레이딩 분석</button>
+            <button type="button" class="active" data-research="researchOverview" aria-pressed="true">종합 리서치</button>
+            <button type="button" data-research="researchDesk" aria-pressed="false">장중 트레이딩</button>
             <button type="button" data-research="quantDesk" aria-pressed="false">퀀트·백테스트</button>
             <button type="button" data-research="globalDesk" aria-pressed="false">글로벌 학습</button>
-            <button type="button" data-research="competitionLab" aria-pressed="false">Research Lab</button>
+            <button type="button" data-research="competitionLab" aria-pressed="false">공모전 연구실</button>
           </nav>
-          <section class="panel" id="researchDesk"></section>
+          <section id="researchOverview" aria-label="종합 리서치"></section>
+          <section class="panel" id="researchDesk" hidden></section>
           <section class="panel" id="quantDesk" hidden></section>
           <section class="panel" id="globalDesk" hidden></section>
           <section class="panel" id="competitionLab" hidden></section>
@@ -643,7 +646,7 @@ function openView(name){
   window.scrollTo({top:0,behavior:'instant'});
 }
 function openResearchTab(id){
-  for(const key of ['researchDesk','quantDesk','globalDesk','competitionLab'])document.getElementById(key).hidden=key!==id;
+  for(const key of ['researchOverview','researchDesk','quantDesk','globalDesk','competitionLab'])document.getElementById(key).hidden=key!==id;
   for(const button of document.querySelectorAll('[data-research]')){
     const active=button.dataset.research===id;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   }
@@ -654,11 +657,20 @@ mountQuant(document.querySelector('#quantDesk'));
 mountData(document.querySelector('#dataDesk'));
 mountGlobal(document.querySelector('#globalDesk'));
 mountCompetitionLab(document.querySelector('#competitionLab'));
+const overview=mountResearchOverview(document.querySelector('#researchOverview'),{openTool(id,symbol){
+  if(symbol&&id==='researchDesk'){
+    const profile=document.querySelector('[data-r="profile"]'),input=document.querySelector('[data-r="symbol"]');
+    if(['QLD','IONQ'].includes(symbol)){profile.value=symbol;}else{profile.value='DAY';input.value=symbol;}
+    profile.dispatchEvent(new Event('change'));
+  }
+  if(symbol&&id==='quantDesk'){
+    const ticker=document.querySelector('[data-q="symbol"]');
+    ticker.value=symbol;ticker.dispatchEvent(new Event('change'));
+  }
+  openResearchTab(id);window.scrollTo({top:0,behavior:'instant'});
+}});
 mountEvaluation(document.querySelector('#evaluationView'),{openResearch(symbol){
-  openView('research');openResearchTab('researchDesk');
-  const profile=document.querySelector('[data-r="profile"]'),input=document.querySelector('[data-r="symbol"]');
-  if(['QLD','IONQ'].includes(symbol)){profile.value=symbol;}else{profile.value='DAY';input.value=symbol;}
-  profile.dispatchEvent(new Event('change'));
+  openView('research');openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});
 }});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>openView(button.dataset.view)));
 document.querySelectorAll('[data-research]').forEach(button=>button.addEventListener('click',()=>openResearchTab(button.dataset.research)));
