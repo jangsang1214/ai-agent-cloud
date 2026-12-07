@@ -20,7 +20,7 @@ export function parseSymbols(raw){
   if(!a.length||a.length>8||!a.every(symbolOK))throw Error('영문 티커 최대 8개를 쉼표로 구분하세요.');
   return a;
 }
-function point(a,b,i){
+export function sessionFeatures(a,b,i){
   const r=a[i], prev=a[i-1], c=r.close;
   const ri=j=>pct(c,a[i-j].close),bi=j=>pct(b[i].close,b[i-j].close);
   const atrPct=atr(a.slice(i-20,i+1),14)/c*100, vol=volumeRatio(a.slice(i-20,i+1),20);
@@ -35,13 +35,13 @@ export function collectSeries(q,stock,benchmark,now=Date.now()){
   const ev=evaluateStock(q,stock,benchmark,{now}),{bars:a,benchmarkBars:b}=matchedHistory(stock,benchmark,now);
   const samples=[];
   for(let i=20;i<a.length-1;i++){
-    const f=point(a,b,i),next=a[i+1];if(!f)continue;
+    const f=sessionFeatures(a,b,i),next=a[i+1];if(!f)continue;
     const gain=pct(next.close,next.open)-COST;
     // Exclude extreme gaps/possible corporate actions; matching history already checks both symbols.
     if(!F(gain)||Math.abs(gain)>50||next.volume<=0)continue;
     samples.push({date:f.date,targetDate:next.date,x:f.x,y:Number(gain>0),gain});
   }
-  const latest=point(a,b,a.length-1);
+  const latest=sessionFeatures(a,b,a.length-1);
   return {model:MODEL,symbol:q.symbol,name:q.name,source:stock.source,adjustment:stock.adjustment,asOf:ev.asOf,bars:a.length,samples,latest:latest?{...latest,technical:ev.score,structure:ev.headline,support:ev.support,resistance:ev.resistance}:null};
 }
 function validRecord(s){
