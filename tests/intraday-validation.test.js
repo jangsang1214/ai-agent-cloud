@@ -51,3 +51,12 @@ test('market coverage is counted and requires both QQQ session rows; ranking not
  const x=await groupedScreen({date,priorDate:'2026-12-03',env:mass,now,fetchGrouped:async({date})=>ret(date)});assert.equal(x.received,3);assert.equal(x.matched,3);assert.equal(x.items[0].symbol,'IONQ');assert.equal(x.items[0].volumeRatio,3);assert.match(x.note,/전 상장 종목/);
  await assert.rejects(groupedScreen({date,priorDate:'2026-12-03',env:mass,now,fetchGrouped:async({date})=>({date,bars:[]})}));
 });
+
+test('long history prefers consolidated Alpaca SIP over configured Massive; pages and delayed cutoff are enforced',async()=>{
+ const stamp=t=>new Date(t).toISOString(), calls=[];
+ const out=await fetchIntradaySeries('IONQ',{date,lookback:365,env:{...mass,...alp},now,
+   fetcher:async(url,opts)=>{calls.push(Object.fromEntries(url.searchParams));assert.equal(url.searchParams.get('feed'),'sip');assert.equal(opts.headers['APCA-API-KEY-ID'],'fixture-id');assert.ok(Date.parse(url.searchParams.get('end'))<=now-15*60000);return new Response(JSON.stringify({symbol:'IONQ',next_page_token:calls.length===1?'next':null,bars:calls.length===1?[{...raw(0),t:stamp(open-60*60000)},{...raw(0),t:stamp(open)}]:[{...raw(1),t:stamp(open+step)}]}));}});
+ assert.equal(out.lookback,365);assert.equal(out.from,'2025-12-04');assert.equal(out.source,'Alpaca historical SIP');assert.equal(out.bars.length,2);assert.equal(calls[1].page_token,'next');assert.equal(validateSeries(out,'IONQ',date,m,'history',now),out);
+ await assert.rejects(fetchIntradaySeries('IONQ',{date,lookback:180,env:mass,now}),/requires Alpaca/);
+ await assert.rejects(fetchIntradaySeries('IONQ',{date,lookback:180,env:alp,now,fetcher:async()=>new Response(JSON.stringify({symbol:'IONQ',next_page_token:'repeat',bars:[{...raw(0),t:stamp(open)}]}))}),/duplicate page token/);
+});

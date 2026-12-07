@@ -8,7 +8,7 @@ const complete=(b,m)=>b.length===390/m&&clock(b[0].timestamp)===570&&clock(b.at(
 const contiguous=(a,m)=>a.length>0&&clock(a[0].timestamp)===570&&a.every((x,i)=>!i||x.timestamp-a[i-1].timestamp===m*60000);
 const sum=(a,k)=>a.reduce((s,b)=>s+b[k],0);
 export function validateSeries(x,symbol,date,minutes,mode,now=Date.now()){
- if(x?.kind!=='intraday-series'||x.symbol!==symbol||x.date!==date||x.minutes!==minutes||x.mode!==mode||x.adjustment!=='split-adjusted'||!['Massive EOD historical','Alpaca IEX'].includes(x.source)||mode==='current'&&x.source!=='Alpaca IEX'||!Number.isFinite(Date.parse(x.retrievedAt))||Date.parse(x.retrievedAt)>now+5000||!Array.isArray(x.bars)||!x.bars.length)throw Error('분봉 출처·기준일·주기 불일치');
+ if(x?.kind!=='intraday-series'||x.symbol!==symbol||x.date!==date||x.minutes!==minutes||x.mode!==mode||x.adjustment!=='split-adjusted'||!['Massive EOD historical','Alpaca historical SIP','Alpaca IEX'].includes(x.source)||mode==='current'&&x.source!=='Alpaca IEX'||!Number.isFinite(Date.parse(x.retrievedAt))||Date.parse(x.retrievedAt)>now+5000||!Array.isArray(x.bars)||!x.bars.length)throw Error('분봉 출처·기준일·주기 불일치');
  if(x.bars.some((b,i)=>!Number.isSafeInteger(b.timestamp)||b.timestamp+minutes*60000>now||day(b.timestamp)>date||b.closed!==true||!([b.open,b.high,b.low,b.close,b.volume].every(positive))||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||i&&b.timestamp<=x.bars[i-1].timestamp))throw Error('마감 봉 검증 실패');
  return x;
 }
