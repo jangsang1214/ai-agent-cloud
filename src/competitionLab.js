@@ -52,10 +52,10 @@ const defaultState = {
 };
 
 const evidenceClaims = [
-  { claim: 'AI Agent 결제는 인증·책임·사기 리스크를 새롭게 만든다.', source: 'IMF / Fed / BIS', score: 91, status: 'VERIFIED' },
-  { claim: 'Visa·Mastercard는 Agentic Commerce 결제 인프라를 실제 상용화하고 있다.', source: 'Visa / Mastercard', score: 93, status: 'VERIFIED' },
-  { claim: '기존 chargeback만으로 mandate violation을 완전히 해결하기 어렵다.', source: 'Needs legal/payment mapping', score: 58, status: 'NEEDS EVIDENCE' },
-  { claim: 'Agent 행동 로그와 위임 범위를 이용해 위험점수화할 수 있다.', source: 'Model hypothesis', score: 64, status: 'MODEL TEST' }
+  { claim: 'Agent-delegated 결제는 인간이 직접 결제하는 방식보다 의도불일치·권한확인·책임소재 위험을 추가한다.', source: 'Federal Reserve 2026-09-28 / BIS 2026-11-09', score: 84, status: 'H1 PASS' },
+  { claim: '결제 네트워크도 Agent 거래에 기존 결제와 다른 identity·intent·control 계층을 새로 도입하고 있다.', source: 'Visa 2026-10-20 / Mastercard 2026-09-30', score: 89, status: 'VERIFIED' },
+  { claim: '이 추가 위험이 기존 chargeback·소비자보호 규칙으로 충분히 해결되지 않는다.', source: 'H2 검증 필요', score: 45, status: 'NEXT TEST' },
+  { claim: '추가 위험이 독립적인 보험상품을 만들 만큼 빈번하고 큰 손실을 발생시킨다.', source: '실제 loss frequency / severity 데이터 필요', score: 25, status: 'NOT PROVEN' }
 ];
 
 const projects = [
