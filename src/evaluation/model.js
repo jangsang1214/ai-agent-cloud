@@ -2,61 +2,10 @@ import { analyzeCandidate } from '../market/scanner.js';
 import { clamp, pctChange, sma } from '../market/indicators.js';
 import { structure } from '../market/researchSkills.js';
 
-const BOOK = [
- ['IONQ','아이온큐','QQQ',['아이온큐','아이노큐','아이온q','ionq','ion q']],
- ['QLD','나스닥 100 2배 ETF','QQQ',['큐엘디','큐엘드','qld']],
- ['QQQ','나스닥 100 ETF','QQQ',['큐큐큐','qqq']],
- ['UPRO','S&P 500 3배 ETF','SPY',['유프로','upro']],
- ['TQQQ','나스닥 100 3배 ETF','QQQ',['티큐큐큐','tqqq']],
- ['SPY','S&P 500 ETF','SPY',['스파이','spy']],
- ['VOO','S&P 500 ETF','SPY',['voo','부우']],
- ['GOOGL','알파벳 A','QQQ',['구글','알파벳','알파벳 a','googl','google']],
- ['GOOG','알파벳 C','QQQ',['알파벳 c','goog']],
- ['NVDA','엔비디아','QQQ',['엔비디아','앤비디아','nvidia','nvda']],
- ['AAPL','애플','QQQ',['애플','apple','aapl']],
- ['TSLA','테슬라','QQQ',['테슬라','tesla','tsla']],
- ['MSFT','마이크로소프트','QQQ',['마이크로소프트','마소','microsoft','msft']],
- ['AMZN','아마존','QQQ',['아마존','amazon','amzn']],
- ['META','메타','QQQ',['메타','meta']],
- ['AMD','AMD','QQQ',['에이엠디','amd']],
- ['AVGO','브로드컴','QQQ',['브로드컴','avgo','broadcom']],
- ['PLTR','팔란티어','QQQ',['팔란티어','palantir','pltr']],
- ['ETN','이튼','SPY',['이튼','eaton','etn']],
- ['CEG','콘스텔레이션 에너지','SPY',['콘스텔레이션','컨스텔레이션','ceg']],
- ['PWR','콴타 서비스','SPY',['콴타','퀀타서비스','quanta services','pwr']],
- ['UNH','유나이티드헬스','SPY',['유나이티드헬스','유나이티드 헬스','unitedhealth','unh']],
- ['VRT','버티브','SPY',['버티브','vertiv','vrt']],
- ['LRCX','램리서치','QQQ',['램리서치','램 리서치','lam research','lrcx']],
- ['FIX','컴포트 시스템즈','SPY',['컴포트시스템즈','컴포트 시스템즈','fix']],
- ['RKLB','로켓랩','QQQ',['로켓랩','rocket lab','rklb']],
- ['RGTI','리게티','QQQ',['리게티','rigetti','rgti']],
- ['QBTS','디웨이브','QQQ',['디웨이브','디 웨이브','d-wave','qbts']],
- ['QUBT','퀀텀 컴퓨팅','QQQ',['퀀텀컴퓨팅','qubt']],
- ['MSTR','스트래티지','QQQ',['마이크로스트래티지','스트래티지','mstr']],
- ['COIN','코인베이스','QQQ',['코인베이스','coinbase','coin']],
- ['SMCI','슈퍼마이크로','QQQ',['슈퍼마이크로','smci']],
- ['HOOD','로빈후드','QQQ',['로빈후드','hood']],
- ['SOFI','소파이','QQQ',['소파이','sofi']],
- ['MU','마이크론','QQQ',['마이크론','micron','mu']],
- ['TSM','TSMC ADR','QQQ',['tsmc','대만반도체','tsm']],
- ['ASML','ASML ADR','QQQ',['asml','에이에스엠엘']],
- ['AMAT','어플라이드 머티어리얼즈','QQQ',['어플라이드','amat']],
- ['INTC','인텔','QQQ',['인텔','intel','intc']],
- ['NFLX','넷플릭스','QQQ',['넷플릭스','netflix','nflx']],
- ['COST','코스트코','SPY',['코스트코','costco','cost']],
- ['WMT','월마트','SPY',['월마트','walmart','wmt']],
- ['JPM','JP모건','SPY',['제이피모건','jp모건','jpm']],
- ['KO','코카콜라','SPY',['코카콜라','coca cola','ko']],
- ['LLY','일라이 릴리','SPY',['일라이릴리','일라이 릴리','릴리','lly']],
- ['NVO','노보 노디스크 ADR','SPY',['노보노디스크','노보 노디스크','nvo']],
- ['CRWD','크라우드스트라이크','QQQ',['크라우드스트라이크','crwd']],
- ['ORCL','오라클','QQQ',['오라클','oracle','orcl']],
- ['ANET','아리스타 네트웍스','QQQ',['아리스타','anet']],
- ['ARM','ARM ADR','QQQ',['암홀딩스','arm holdings','arm']],
- ['SHOP','쇼피파이','QQQ',['쇼피파이','shopify','shop']]
-];
+import { catalog } from './catalog.js';
+
 const pattern=/^[A-Z][A-Z0-9.-]{0,9}$/;
-const meta=new Map(BOOK.map(([symbol,name,benchmark,aliases])=>[symbol,{symbol,name,benchmark,aliases}]));
+const meta=new Map(catalog.map(entry=>[entry.symbol,entry]));
 const normalize=s=>String(s??'').normalize('NFKC').toLowerCase().trim();
 const escapeRX=s=>s.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\$&');
 function aliasMatch(q,a){
@@ -69,18 +18,21 @@ export function parseQuestion(input,{previousSymbol}={}){
   // Never infer a Korean or non-US listing from a company name that happens to look similar.
   if(/(?:코스피|코스닥|삼성전자|sk하이닉스|에스케이하이닉스|도쿄증권|홍콩증시|한국주식|국내주식)/.test(q)||/^\d{4,6}$/.test(q))return {error:'현재 빠른 평가는 미국 상장 주식·ETF만 지원합니다. 해외시장은 글로벌 학습 센터에서 확인하세요.'};
   const found=[];
+  const direct=q.replace(/^\$/,'').toUpperCase();
+  const directTicker=pattern.test(direct)&&!['BUY','SELL','STOCK','ETF','HELP','WHY','YES','NO','USD'].includes(direct);
+  const explicitAlphabet=/알파벳\s*[ac]\b/.test(q);
   // Alphabet C is explicitly selected when the query specifies C; generic Google = GOOGL.
   for(const [symbol,entry] of meta){
     if(symbol==='GOOGL'&&/알파벳\s*c\b|\bgoog\b/.test(q))continue;
-    if(entry.aliases.some(a=>aliasMatch(q,a)))found.push(symbol);
+    if(directTicker&&meta.has(direct)){if(symbol===direct)found.push(symbol);continue;}
+    if(entry.aliases.some(a=>(a!==symbol.toLowerCase()||symbol.length>=3)&&aliasMatch(q,a)))found.push(symbol);
   }
-  const direct=q.replace(/^\$/,'').toUpperCase();
-  if(pattern.test(direct)&&!['BUY','SELL','STOCK','ETF','HELP','WHY','YES','NO','USD'].includes(direct)){
+  if(directTicker){
     if(!found.length)found.push(direct);
   }else{
     // Unknown ticker in Korean sentence, e.g. "ABCD 지금 어때?" or "$ABCD".
     const latin=[...String(input).matchAll(/(?:\$([A-Za-z][A-Za-z0-9.-]{0,9})|\b([A-Z][A-Z0-9.-]{0,9})\b)/g)].map(m=>(m[1]||m[2]).toUpperCase()).filter(x=>!['USD','ETF','CEO','IPO','AI','RSI','ICT','OTE','BOS','MSS','VP','BUY','SELL','NYSE','NASDAQ','FOMC','CPI'].includes(x));
-    for(const x of latin)if(!found.includes(x)&&pattern.test(x)&&(!found.length||meta.has(x)||q.includes('$'+x.toLowerCase())))found.push(x);
+    for(const x of latin)if(!(explicitAlphabet&&['A','C'].includes(x))&&!found.includes(x)&&pattern.test(x)&&(!found.length||meta.has(x)||q.includes('$'+x.toLowerCase())))found.push(x);
   }
   if(!found.length&&pattern.test(previousSymbol||'')&&/^(?:(?:그럼|그러면|그 종목|방금 종목)\s*)?(?:(?:지금|오늘|내일|더|조금|좀)\s*)*(?:추매|추가\s*매수|매수|매도|보유|팔|살|사도|손절|익절|들어가|오를|전망|내일은)/.test(q))found.push(previousSymbol);
   if(found.length>1)return {error:'여러 종목이 감지됐어요. 먼저 평가할 종목을 선택하세요.',choices:[...new Set(found)]};

@@ -1,11 +1,12 @@
 import {parseQuestion,evaluateStock} from './model.js';
 import './panel.css';
+import {catalog,categories,searchCatalog} from './catalog.js';
 
 const n=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—';
 const price=x=>'$'+n(x);
 const signed=x=>Number.isFinite(x)?(x>=0?'+':'')+n(x,2)+'%':'—';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const quick=[['IONQ','아이온큐'],['QLD','큐엘디'],['NVDA','엔비디아'],['GOOGL','구글'],['TSLA','테슬라'],['ETN','이튼']];
+const quick=[['IONQ','아이온큐'],['QLD','큐엘디'],['NVDA','엔비디아'],['GOOGL','구글'],['TSLA','테슬라'],['ETN','이튼'],['CEG','콘스텔레이션'],['PWR','콴타'],['UNH','유나이티드헬스'],['S','센티넬원'],['MSFT','마이크로소프트'],['AMD','AMD']];
 const sourceNames={'market-history':'Market History · 정규장 통합 거래','massive':'Massive · 완료 일봉'};
 const intentNames={entry:'신규 진입 관점',holding:'보유·추가매수 관점',exit:'매도 검토 관점',outlook:'전망 관점',intraday:'단타 관점'};
 function spark(prices){
@@ -42,7 +43,15 @@ export function mountEvaluation(root,{openResearch}={}){
       <label for="atlasQuestion">종목명 또는 질문</label>
       <form data-e="form"><textarea id="atlasQuestion" maxlength="240" rows="2" placeholder="예: 아이온큐 지금 매수해도 돼?"></textarea><button type="submit" class="eval-submit" data-e="submit"><span>주식 평가</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
       <div class="eval-quick"><span>빠른 평가</span>${quick.map(([ticker,name])=>`<button type="button" data-symbol="${ticker}">${name} <small>${ticker}</small></button>`).join('')}</div>
-      <p class="eval-small">미국 상장 주식·ETF · 주요 한국어 종목명 및 영문 티커 지원 · 규칙 기반 분석</p><p data-e="context" class="eval-small" hidden></p>
+      <details class="eval-catalog" data-e="catalog">
+       <summary><span>종목 목록 검색</span><small>${catalog.length}개 탐색 후보 · 전체 티커 직접 입력 가능</small></summary>
+       <div class="eval-catalog-filters"><label class="eval-sr" for="atlasCatalogSearch">종목 검색</label><input id="atlasCatalogSearch" data-e="search" type="search" placeholder="티커 또는 회사명 검색" maxlength="80"><label class="eval-sr" for="atlasCatalogCategory">업종 선택</label><select id="atlasCatalogCategory" data-e="category"><option>전체</option>${categories.map(x=>'<option>'+esc(x)+'</option>').join('')}</select></div>
+       <p class="eval-catalog-count" data-e="count" aria-live="polite"></p>
+       <div class="eval-catalog-grid" data-e="results"></div>
+       <button class="eval-ghost eval-catalog-more" data-e="more" type="button" hidden>더 보기</button>
+       <p class="eval-small">목록은 탐색용입니다. 클릭하면 해당 종목의 실제 일봉을 조회하며, 목록 밖의 티커도 직접 입력해 평가할 수 있습니다.</p>
+      </details>
+      <p class="eval-small">미국 상장 주식·ETF · 한국어 종목명 및 영문 티커 지원 · 데이터 검증 후 규칙 기반 평가</p><p data-e="context" class="eval-small" hidden></p>
     </section>
     <section class="eval-answer" data-e="answer" aria-live="polite" aria-busy="false" hidden></section>
     <div class="eval-empty" data-e="empty"><span class="eval-empty-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 18 9 12l4 4 8-10M15 6h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>한 번의 질문으로 핵심만</strong><p>100점 기술 평가, 마지막 종가, 판단 근거, 위험과 주요 가격대가 이곳에 표시됩니다.</p></div></div>
@@ -50,6 +59,22 @@ export function mountEvaluation(root,{openResearch}={}){
   const el=k=>root.querySelector('[data-e="'+k+'"]'), input=root.querySelector('#atlasQuestion');
   let controller=null,seq=0,current=null,lastQuery='',previousSymbol=null;
   const answer=el('answer');
+  let catalogLimit=12;
+  function renderDirectory(reset=false){
+    if(reset)catalogLimit=12;
+    const q=el('search').value.trim(),category=el('category').value,items=searchCatalog(q,category);
+    el('count').textContent=items.length+'개 종목 · '+Math.min(items.length,catalogLimit)+'개 표시';
+    const direct=q.replace(/^\$/,'').toUpperCase();
+    const extra=q&&/^[A-Z][A-Z0-9.-]{0,9}$/.test(direct)&&!catalog.some(x=>x.symbol===direct)
+      ? '<button type="button" class="eval-catalog-ticker" data-symbol="'+esc(direct)+'"><strong>'+esc(direct)+'</strong><span>직접 티커 평가</span></button>':'';
+    el('results').innerHTML=items.slice(0,catalogLimit).map(x=>'<button type="button" class="eval-catalog-ticker" data-symbol="'+esc(x.symbol)+'"><strong>'+esc(x.symbol)+'</strong><span>'+esc(x.name)+'</span></button>').join('')+extra;
+    if(!items.length&&!extra)el('results').innerHTML='<p class="eval-small">검색 결과가 없어요. 영문 티커를 입력해 보세요.</p>';
+    el('more').hidden=items.length<=catalogLimit;
+  }
+  el('search').addEventListener('input',()=>renderDirectory(true));
+  el('category').addEventListener('change',()=>renderDirectory(true));
+  el('more').addEventListener('click',()=>{catalogLimit+=12;renderDirectory();});
+  renderDirectory();
   function showError(message,choices=[]){
     answer.hidden=false;el('empty').hidden=true;
     answer.innerHTML='<div class="eval-error"><strong>평가할 종목을 확인해 주세요</strong><p>'+esc(message)+'</p>'+choices.map(x=>'<button class="eval-ghost" type="button" data-choice="'+esc(x)+'">'+esc(x)+'</button>').join('')+'<button class="eval-ghost" type="button" data-e="again">다시 시도</button></div>';
@@ -73,7 +98,7 @@ export function mountEvaluation(root,{openResearch}={}){
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!el('submit').disabled)run(input.value.trim());}});
   root.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.symbol||b.dataset.choice){const s=b.dataset.symbol||b.dataset.choice;input.value=s;run(s);}
+    if(b.dataset.symbol||b.dataset.choice){const s=b.dataset.symbol||b.dataset.choice;input.value=s;el('catalog').open=false;run(s);}
     if(b.dataset.e==='again'){run(lastQuery||input.value.trim());}
     if(b.dataset.e==='advanced'&&current)openResearch?.(current.question.symbol);
   });

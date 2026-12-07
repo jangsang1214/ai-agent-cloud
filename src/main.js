@@ -2,7 +2,8 @@ import './styles.css';
 import './v02.css';
 import { stocks as demoStocks, statusMeta, dataSourceMeta } from './data.js';
 import { adjustedScore, compareSetup, portfolioStats, rankStocks } from './engine.js';
-import { loadLiveUniverse } from './market/liveUniverse.js';
+import { loadLiveUniverse,scanSymbols } from './market/liveUniverse.js';
+import { SCAN_GROUPS } from './evaluation/catalog.js';
 import { mountResearch } from './researchPanel.js';
 import { mountQuant } from './quant/panel.js';
 import { mountData } from './dataPanel.js';
@@ -204,6 +205,11 @@ function shell() {
           </div>
         </header>
         <div id="systemMessage" class="system-message" aria-live="polite"></div>
+        <section class="panel scan-picker" aria-label="비교 스캔 종목 선택">
+          <div><strong>실제 일봉 비교 스캔</strong><p class="muted">관심 그룹을 선택하거나 티커를 최대 8개 입력해 비교하세요. 전 시장 실시간 스캔은 아닙니다.</p></div>
+          <div class="scan-picker-controls"><label for="scanGroup">종목 그룹</label><select id="scanGroup">${SCAN_GROUPS.map((g,i)=>'<option value="'+i+'">'+g.name+' · '+g.symbols.length+'개</option>').join('')}<option value="custom">직접 입력 (1~8개)</option></select><button id="scanGroupBtn" type="button" class="ghost-btn">선택 종목 스캔</button></div>
+          <label class="muted" for="scanCustom">스캔할 티커 (공백 또는 쉼표로 구분)</label><input id="scanCustom" type="text" maxlength="100" value="${SCAN_GROUPS[0].symbols.join(' ')}" readonly>
+        </section>
 
         <section class="panel market-guide-panel">
           <div class="market-guide-copy">
@@ -327,6 +333,7 @@ function renderDataMode() {
   const message = document.querySelector('#systemMessage');
   const live = state.dataMode === 'live';
   button.disabled = state.loadingLive;
+  for(const id of ['scanGroup','scanCustom','scanGroupBtn'])document.getElementById(id).disabled=state.loadingLive;
   label.textContent = state.loadingLive ? '불러오는 중…' : live ? '실제 일봉 기술지표' : '실제 일봉 불러오기';
   button.classList.toggle('is-live', live);
   document.querySelector('#sourceMode').textContent = live ? '일봉' : '연습';
@@ -337,7 +344,7 @@ function renderDataMode() {
   message.classList.toggle('error', Boolean(state.sourceError));
   message.textContent = state.sourceError || (live
     ? state.sourceMessage
-    : '현재는 화면 구조와 판단 흐름을 익히기 위한 연습 데이터입니다.');
+    : state.loadingLive ? state.sourceMessage : '현재는 화면 구조와 판단 흐름을 익히기 위한 연습 데이터입니다.');
 }
 
 function renderMarket() {
@@ -555,10 +562,10 @@ function renderCompare() {
   `).join('') + `<p class="compare-note">* ATR 기반 모델 값입니다. 실제 수익률이나 손실을 보장하는 숫자가 아닙니다.</p>`;
 }
 
-async function toggleDataMode() {
+async function toggleDataMode(forceScan=false) {
   if (state.loadingLive) return;
   state.sourceError = '';
-  if (state.dataMode === 'live') {
+  if (state.dataMode === 'live'&&!forceScan) {
     const ticker = state.selected?.ticker;
     state.universe = [...demoStocks];
     state.selected = state.universe.find(stock => stock.ticker === ticker) || state.universe[0];
@@ -568,12 +575,18 @@ async function toggleDataMode() {
     return;
   }
 
+  let symbols;
+  try{symbols=scanSymbols(document.querySelector('#scanCustom').value);}catch(e){state.sourceError=e.message;renderDataMode();return;}
   state.loadingLive = true;
   state.sourceMessage = '실제 가격 데이터를 불러오는 중…';
   renderDataMode();
   try {
     const ticker = state.selected?.ticker;
-    const result = await loadLiveUniverse();
+    const result = await loadLiveUniverse({symbols,onProgress:({completed,total,symbol})=>{
+      state.sourceMessage='실제 일봉 검증 '+completed+'/'+total+(symbol?' · '+symbol:'');
+      renderDataMode();
+    }});
+    state.filter='ALL';
     state.universe = result.stocks;
     state.selected = state.universe.find(stock => stock.ticker === ticker) || state.universe[0];
     state.dataMode = 'live';
@@ -616,7 +629,13 @@ function bind() {
     renderExperienceMode();
   });
 
-  document.querySelector('#dataModeBtn').addEventListener('click', toggleDataMode);
+  document.querySelector('#dataModeBtn').addEventListener('click',()=>toggleDataMode());
+  document.querySelector('#scanGroupBtn').addEventListener('click',()=>toggleDataMode(true));
+  document.querySelector('#scanGroup').addEventListener('change',e=>{
+    const field=document.querySelector('#scanCustom'),custom=e.target.value==='custom';
+    field.readOnly=!custom;
+    if(custom)field.focus();else field.value=SCAN_GROUPS[Number(e.target.value)].symbols.join(' ');
+  });
 
   document.querySelector('#resetBtn').addEventListener('click', () => {
     state.selected = state.universe[0];

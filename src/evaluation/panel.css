@@ -32,3 +32,28 @@
 @media(max-width:1100px){.atlas-shell{grid-template-columns:1fr}.atlas-shell>.sidebar{display:flex;position:sticky;height:auto;z-index:20;padding:11px 16px 9px;gap:10px;box-shadow:0 3px 15px #0004}.atlas-shell .brand{padding:0}.atlas-shell .brand-mark{width:30px;height:30px;font-size:18px;border-radius:9px}.atlas-shell .brand span{display:none}.atlas-shell .nav-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.atlas-shell .nav-item{justify-content:center;min-height:40px;padding:8px 3px;font-size:12px;gap:5px}.atlas-shell .nav-icon{width:18px}.atlas-shell .nav-icon svg{width:17px;height:17px}.atlas-shell .side-note{display:none}.atlas-shell .workspace{padding:24px 22px 40px}.eval-welcome{padding-top:12px}}
 @media(max-width:560px){.atlas-shell .workspace{padding:18px 13px 30px}.atlas-shell>.sidebar{padding:10px 12px 8px}.atlas-shell .nav-item{flex-direction:column;gap:2px;font-size:11px;padding:6px 1px}.eval-welcome{padding:15px 3px 20px}.eval-welcome h1{font-size:37px;line-height:1.15}.eval-mobile-break{display:block}.eval-welcome p{font-size:14px}.eval-composer{padding:15px;border-radius:18px}.eval-composer form{flex-direction:column;gap:8px}.eval-submit{width:100%}.eval-composer textarea{font-size:16px}.eval-quick button{padding:7px 10px}.eval-quick>span{width:100%}.eval-answer{padding:16px;border-radius:18px}.eval-scorebox,.eval-pricebox{padding:12px;gap:8px}.eval-ring{width:99px;height:99px}.eval-ring>div{width:86px;height:86px}.eval-ring strong{font-size:36px}.eval-pricebox>strong{font-size:25px}.eval-response-head h2{font-size:26px}.eval-response-head h2 small{font-size:12px;display:block;margin:4px 0 0}.eval-scorebox>div:last-child strong{font-size:13px}.eval-factors{grid-template-columns:1fr}.eval-empty{padding:17px}.eval-verdict h3{font-size:18px}.eval-footer{font-size:10px}.atlas-shell .research-tabs button{padding:9px;font-size:12px}.atlas-shell .atlas-view .panel{padding:13px}}
 @media(prefers-reduced-motion:reduce){.eval-loading i{animation:none}}
+
+/* Stock directory: no provider calls until a ticker is selected. */
+.eval-catalog{margin-top:14px;border:1px solid #34424f;background:#101820;border-radius:13px;padding:12px}
+.eval-catalog summary{cursor:pointer;color:#dce7ef;font-size:14px;font-weight:700}
+.eval-catalog summary small{display:inline-block;margin-left:8px;color:#9aafbe;font-weight:500;font-size:11px}
+.eval-catalog-filters{display:flex;gap:8px;margin-top:14px}
+.eval-catalog-filters input,.eval-catalog-filters select{min-width:0;background:#0b121a;border:1px solid #34424f;color:#edf3f8;padding:11px;border-radius:9px;font:inherit;font-size:13px}
+.eval-catalog-filters input{flex:1}
+.eval-catalog-count{color:#a9b8c6;font-size:12px;margin:12px 0 8px}
+.eval-catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.eval-catalog-ticker{display:flex;min-width:0;flex-direction:column;text-align:left;gap:4px;color:#edf4f8;background:#17212b;border:1px solid #2f3c49;border-radius:9px;padding:10px;cursor:pointer}
+.eval-catalog-ticker:hover,.eval-catalog-ticker:focus-visible{border-color:#83e8b4;background:#1a3029}
+.eval-catalog-ticker strong{font-size:13px;color:#91e9bd}
+.eval-catalog-ticker span{font-size:11px;line-height:1.35;overflow-wrap:anywhere;color:#c5d0db}
+.eval-catalog-more{margin-top:9px;width:100%}
+.eval-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:560px){.eval-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eval-catalog-filters{flex-wrap:wrap}.eval-catalog-filters select{flex:1}.eval-catalog summary small{display:block;margin:5px 0 0 14px}}
+.scan-picker{display:grid;gap:10px;padding:16px}
+.scan-picker p{font-size:12px;line-height:1.5;margin:5px 0 0}
+.scan-picker-controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.scan-picker-controls label,.scan-picker>label{font-size:12px}
+.scan-picker input,.scan-picker select{padding:10px;background:#101820;border:1px solid #34424f;color:#edf3f8;border-radius:8px;font:inherit;font-size:13px;min-width:0}
+.scan-picker input{width:100%;box-sizing:border-box}
+.scan-picker input[readonly]{color:#a9b8c6}
+.scan-picker select{flex:1}
