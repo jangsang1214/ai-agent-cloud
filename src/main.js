@@ -13,6 +13,7 @@ import { mountEvaluation } from './evaluation/panel.js';
 import { mountResearchOverview } from './research/panel.js';
 import { mountJournal,mountComparison } from './research/workspace.js';
 import { mountDaytrade } from './daytrade/panel.js';
+import { mountBusiness } from './business/panel.js';
 import { mountDailyPicks } from './daily/panel.js';
 
 const app = document.querySelector('#app');
@@ -154,6 +155,7 @@ function shell() {
           <button class="nav-item" data-view="market" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l5-5 4 3 6-8M16 6h4v4"/></svg></span>시장·관심종목</button>
           <button class="nav-item" data-view="daily" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 3-8 11h7l-1 7 8-11h-7z"/></svg></span>오늘의 단타</button>
           <button class="nav-item" data-view="research" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7l-6 9a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-9V3M7 15h10"/></svg></span>리서치</button>
+          <button class="nav-item" data-view="business" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M7 16l4-4 3 3 3-4"/></svg></span>사업 검증</button>
           <button class="nav-item" data-view="data" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span>데이터</button>
         </nav>
         <div class="side-note">
@@ -187,6 +189,7 @@ function shell() {
           <section class="panel" id="globalDesk" hidden></section>
           <section class="panel" id="competitionLab" hidden></section>
         </section>
+        <section class="atlas-view" id="businessView" hidden aria-label="사업 검증"><section id="businessDesk"></section></section>
         <section class="atlas-view" id="dataView" hidden aria-label="데이터">
           <header class="atlas-view-header"><h1>데이터 연결</h1><p>실제 연결 여부와 데이터 출처를 검증하세요.</p></header>
           <section class="panel" id="dataDesk"></section>
@@ -665,7 +668,7 @@ function renderAll() {
   renderDecision();
 }
 
-const viewIds={evaluation:'evaluationView',market:'marketView',daily:'dailyView',research:'researchView',data:'dataView'};
+const viewIds={evaluation:'evaluationView',market:'marketView',daily:'dailyView',research:'researchView',business:'businessView',data:'dataView'};
 function openView(name){
   if(!Object.hasOwn(viewIds,name))return;
   for(const [key,id] of Object.entries(viewIds))document.getElementById(id).hidden=key!==name;
@@ -688,6 +691,7 @@ mountQuant(document.querySelector('#quantDesk'));
 mountData(document.querySelector('#dataDesk'));
 mountGlobal(document.querySelector('#globalDesk'));
 mountCompetitionLab(document.querySelector('#competitionLab'));
+mountBusiness(document.querySelector('#businessDesk'));
 const overview=mountResearchOverview(document.querySelector('#researchOverview'),{openTool(id,symbol){
   if(symbol&&id==='researchDesk'){
     const profile=document.querySelector('[data-r="profile"]'),input=document.querySelector('[data-r="symbol"]');
