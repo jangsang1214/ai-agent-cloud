@@ -59,8 +59,10 @@ function replay(series){
    transactions.push({symbol:pick.symbol,signalDate:date,date:target,score:pick.rank.score,entry,exit,grossPct:pct(exit,entry),benchmarkPct:pct(bar.benchmarkClose,bar.benchmarkOpen)});
  }
  const stats=summarize(transactions),last20=summarize(transactions.filter(t=>sessions.slice(-20).includes(t.date)));
+ const holdDays=sessions.slice(Math.floor(sessions.length*.65));
+ const holdout={sessions:holdDays.length,...summarize(transactions.filter(t=>holdDays.includes(t.date)))};
  const stress=REPLAY_RULE.stressCosts.map(costPct=>({costPct,...summarize(transactions,costPct)}));
- return {...stats,sessions:sessions.length,start:sessions[0]??null,end:sessions.at(-1)??null,last20,stress,transactions};
+ return {...stats,sessions:sessions.length,start:sessions[0]??null,end:sessions.at(-1)??null,last20,holdout,stress,transactions};
 }
 
 export function simulateDaySelection(series,{requested=series.length}={}){
@@ -79,6 +81,6 @@ export function simulateDaySelection(series,{requested=series.length}={}){
   {check:'선택 편향',pass:false,detail:'현재 보이는 종목 목록과 현재 후보 자체의 과거 재현은 사후 선택·생존편향 가능'},
   {check:'장중·뉴스 검증',pass:false,detail:'완료 일봉만 사용, 프리마켓·VWAP·MSS/BOS·리테스트·실제 VP·공시 부재, 주문 근거 아님'}
  ];
- const basicPass=flags.slice(0,5).every(x=>x.pass);
+ const basicPass=flags.slice(0,5).every(x=>x.pass)&&group.holdout.trades>=10&&group.holdout.meanPct>0&&group.holdout.meanPct>group.holdout.benchmarkMeanPct;
  return {id:REPLAY_RULE.id,asOf:initial.asOf,source:initial.source,adjustment:initial.adjustment,requested,received:series.length,candidate,group,single,flags,basicPass};
 }

@@ -4,6 +4,7 @@ import { fetchYahooDailyBars } from './yahoo.js';
 import { fetchMarketHistoryDailyBars } from './marketHistory.js';
 import { assertPublicBarSymbol } from './policy.js';
 import {priceConfig,fetchLatestPrice} from './latestPrice.js';
+import {intradayConfig,fetchIntradaySeries,groupedScreen} from './intraday.js';
 const M='https://api.massive.com', SEC='https://data.sec.gov';
 const day=(t=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const iso=t=>new Date(t).toISOString();
@@ -42,6 +43,8 @@ const meta=()=>[
  ['daily','완료 일봉',dailyProvider()==='market-history'?'Market History (무료 정규장)':dailyProvider()==='massive'?'Massive split-adjusted EOD':dailyProvider()==='yahoo'?'Yahoo unofficial EOD':'Market History / Massive / authorized Yahoo',!!dailyProvider(),'무료 100개 기본; 퀀트 장기 조회는 30초 제한 · 분할 미조정'],
  ['latest-price','최신 제공사 시세',priceConfig().source,priceConfig().configured,priceConfig().coverage+' · 30초 캐시, 시세 시각 기준 경과 표시'],
  ['intraday','과거 1·5·15분봉','Massive EOD historical',enabled(),'무료 플랜 당일 실시간 아님'],
+ ['intraday-series','분봉 검증 · 최근 38일','Massive EOD / Alpaca IEX',intradayConfig().history,'5·15분봉 · 과거 검증 / IEX 당일은 별도 권한'],
+ ['market-screen','전시장 일봉 관찰 후보','Massive grouped EOD',intradayConfig().massive,'두 완료 거래일 · 전체 커버리지 미확인'],
  ['news','뉴스 · 제공사 심리','Massive',enabled(),'뉴스 원문 검토 필요; 자동 중대성 판단 없음'],
  ['filings','공시 · 실적 · 내부자 신고','SEC EDGAR',secReady(),'10-K/10-Q/8-K/4/13D/13G 등'],
  ['fundamentals','매출 · 현금 · 현금흐름 · 주식수','SEC XBRL',secReady(),'보고기간·공시일 기준'],
@@ -175,7 +178,14 @@ export async function getData(query={}){
   if(kind==='status')return dataStatus();
   const config=meta().find(x=>x[0]===kind);if(!config)throw fail('Unknown feed',400);
   if(!config[3])throw fail(config[2]+' not configured / entitlement not enabled');
-  const symbol=['macro','calendar','inflation','employment'].includes(kind)?'':assertPublicBarSymbol(query.symbol);
+  const symbol=['macro','calendar','inflation','employment','market-screen'].includes(kind)?'':assertPublicBarSymbol(query.symbol);
+  if(kind==='intraday-series'||kind==='market-screen'){
+    try{
+      const date=String(query.date||''),mode=String(query.mode||'history'),minutes=Number(query.minutes||5),priorDate=String(query.priorDate||'');
+      const out=await cached([kind,symbol,date,priorDate,mode,minutes].join(':'),mode==='current'?30000:900000,()=>kind==='intraday-series'?fetchIntradaySeries(symbol,{date,minutes,mode}):groupedScreen({date,priorDate}));
+      checks.set(kind,{state:'received',at:out.retrievedAt});return out;
+    }catch(e){checks.set(kind,{state:'failed',at:iso(Date.now()),code:e.statusCode??502});throw e;}
+  }
   if(kind==='latest-price'){
     try{
       const out=await cached('latest-price:'+priceConfig().provider+':'+symbol,30000,()=>fetchLatestPrice(symbol));

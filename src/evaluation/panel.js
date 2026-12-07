@@ -56,7 +56,7 @@ export function mountEvaluation(root,{openResearch}={}){
     </section>
     <section class="eval-current" data-e="quote" aria-label="최신 제공사 시세" aria-live="polite" hidden>
       <div class="eval-current-head"><div><span class="eval-kicker">PRICE · 별도 시세</span><strong data-e="quoteTitle"></strong></div><button type="button" class="eval-ghost" data-e="refreshQuote">시세 새로고침</button></div>
-      <div data-e="quoteBody"></div>
+      <div data-e="quoteBody"></div><label class="eval-small"><input data-e="autoQuote" type="checkbox"> 이 화면에서 30초마다 시세 확인 (실제 체결 시각 기준)</label>
       <p class="eval-small">시세는 일봉 점수와 별개입니다. 체결·장전·장후 범위는 공급사에 따라 달라요.</p>
     </section>
     <section class="eval-answer" data-e="answer" aria-live="polite" aria-busy="false" hidden></section>
@@ -86,11 +86,12 @@ export function mountEvaluation(root,{openResearch}={}){
       const q=verifiedQuote(await r.json(),question.symbol);
       if(id!==quoteSeq)return;
       latestQuote=q;renderQuote(q);
-    }catch(e){if(id===quoteSeq)el('quoteBody').innerHTML='<p class="eval-quote-warning">'+esc(e.name==='TimeoutError'?'최신 시세 응답 시간이 초과됐어요.':e.message||'최신 시세 조회 실패')+'</p>';}
+    }catch(e){if(id===quoteSeq)el('autoQuote').checked=false;if(id===quoteSeq)el('quoteBody').innerHTML='<p class="eval-quote-warning">'+esc(e.name==='TimeoutError'?'최신 시세 응답 시간이 초과됐어요.':e.message||'최신 시세 조회 실패')+'</p>';}
     finally{if(id===quoteSeq)el('refreshQuote').disabled=false;}
   }
   // Age label updates locally without requesting the supplier repeatedly.
-  setInterval(()=>{if(latestQuote&&quoteQuestion&&!root.hidden&&!document.hidden)renderQuote(latestQuote);},15000);
+  setInterval(()=>{if(latestQuote&&quoteQuestion&&root.getClientRects().length&&!document.hidden)renderQuote(latestQuote);},5000);
+  setInterval(()=>{if(quoteQuestion&&el('autoQuote').checked&&!el('refreshQuote').disabled&&root.getClientRects().length&&!document.hidden)void requestQuote(quoteQuestion);},30000);
   function renderDirectory(reset=false){
     if(reset)catalogLimit=12;
     const q=el('search').value.trim(),category=el('category').value,items=searchCatalog(q,category);

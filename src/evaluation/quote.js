@@ -5,7 +5,8 @@ export function verifiedQuote(payload,symbol,now=Date.now()){
    !Number.isFinite(q.price)||q.price<=0||!Number.isFinite(q.timestampMs)||q.timestampMs<=0||q.timestampMs>now+5000)
    throw Error('검증 가능한 시세·시각을 받지 못했어요.');
  const ageSeconds=Math.max(0,Math.floor((now-q.timestampMs)/1000));
- return {...q,ageSeconds,freshness:ageSeconds<=120?'recent':ageSeconds<=900?'delayed':'stale'};
+ const quoteDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(q.timestampMs);
+ return {...q,quoteDate,ageSeconds,freshness:ageSeconds<=120?'recent':ageSeconds<=900?'delayed':'stale'};
 }
 export function ageLabel(seconds){
  if(seconds<60)return seconds+'초 전';

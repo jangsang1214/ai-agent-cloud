@@ -2,6 +2,7 @@ import { groups,parseSymbols,collectSeries,mergeSeries,trainDayModel,rankDayCand
 import { parseQuestion } from '../evaluation/model.js';
 import {prepareReplay,simulateDaySelection,REPLAY_RULE} from './simulation.js';
 import {verifiedQuote,ageLabel} from '../evaluation/quote.js';
+import {mountIntradayLab} from './intradayPanel.js';
 import './panel.css';
 
 const KEY='atlas.daytrade.features.v1';
@@ -38,8 +39,9 @@ export function mountDaytrade(root,{openResearch,openIntraday}={}){
   '<section class="rr-card"><div class="rr-section-title"><div><p class="rr-eyebrow">02 · NEXT SESSION WATCHLIST</p><h3>단타 관찰 후보</h3></div><span data-d="date" class="rr-tag">완료 일봉 기준</span></div><div data-d="results" class="rr-day-list"><div class="rr-unavailable">위 그룹 또는 티커를 선택한 뒤 검색하세요.</div></div><p class="rr-help">기술 우선순위는 확률이 아닙니다. 진입 전 실시간 5~15분봉·유동성 스윕·MSS/BOS·리테스트·거래량·VWAP 및 체결 VP·뉴스를 확인해야 합니다. 최근 자료가 없거나 검증 실패 시 매수/매도 신호를 표시하지 않습니다.</p></section>'+
   '<section class="rr-card rr-replay"><div class="rr-section-title"><div><p class="rr-eyebrow">03 · PAPER REPLAY &amp; RED TEAM</p><h3>한 종목 단타 시뮬레이션</h3></div><span data-d="replayGate" class="rr-tag warn">데이터 대기</span></div><p class="rr-help">직전 완료 일봉으로 고정 규칙에 맞는 한 종목을 고르고 다음 거래일 시가에 1주 매수, 종가에 매도했다고 가정합니다. 주문·체결 없음. 실패 거래도 포함합니다.</p><div data-d="replayOut"><div class="rr-unavailable">후보 검색을 실행하면 자동으로 과거 거래를 재현합니다.</div></div></section>'+
   '<section class="rr-card"><div class="rr-section-title"><div><p class="rr-eyebrow">04 · MACRO CHECK</p><h3>장전 거시경제 확인</h3></div><button data-d="macro" class="eval-ghost" type="button">공식 지표 조회</button></div><div data-d="macroOut" class="rr-metrics"></div><p class="rr-help">미 재무부·BLS 공식 관측으로 시장 환경을 확인합니다. 과거 발표시점 데이터가 없어 회귀 학습에 혼합하지 않습니다. 실시간 뉴스·실적·컨센서스·분봉·실제 VP는 기존 데이터 권한 확인 필요.</p><div class="rr-links"><a href="https://www.bls.gov/schedule/" target="_blank" rel="noopener noreferrer">BLS 발표 일정 ↗</a><a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener noreferrer">FOMC 일정 ↗</a></div></section>'+
-  '<p class="rr-help">학습 변수와 결과 표본은 이 브라우저에 최대 40종목·종목당 500개 저장됩니다. 서버 공통 모델/자동 학습 일정/실시간 전체 주식 탐색은 아닙니다. 실제 주문 없음 · 재정 자문가가 아닌 연구 도구입니다.</p>';
+  '<div data-d="intradayLab"></div><p class="rr-help">학습 변수와 결과 표본은 이 브라우저에 최대 40종목·종목당 500개 저장됩니다. 서버 공통 모델/자동 학습 일정/실시간 전체 주식 탐색은 아닙니다. 실제 주문 없음 · 재정 자문가가 아닌 연구 도구입니다.</p>';
   const $=k=>root.querySelector('[data-d="'+k+'"]');let data=archive(),seq=0,controller=null,replayCandidate=null;
+  mountIntradayLab($('intradayLab'),{getSymbol:()=>replayCandidate});
   function counts(model=null){
     $('coverage').innerHTML=stat('누적 종목',new Set(data.map(s=>s.symbol)).size+'개','이 브라우저')+stat('누적 결과 표본',data.reduce((a,s)=>a+s.samples.length,0).toLocaleString('ko-KR')+'개','중복 제거')+stat('이번 검증 종목',model?.symbols!=null?model.symbols+'개':'—','동일 출처·수정')+stat('검증 거래일',model?.testDays!=null?model.testDays+'일':'—','다른 날짜');
   }
@@ -57,15 +59,15 @@ export function mountDaytrade(root,{openResearch,openIntraday}={}){
   function renderReplay(result){
     const {candidate,group,single,flags}=result;
     replayCandidate=candidate?.symbol??null;
-    $('replayGate').textContent=result.basicPass?'일봉 연구 조건 통과 · 실전 보류':'레드팀 기준 미달';
+    $('replayGate').textContent=result.basicPass?'일봉 연구 조건 통과 · 실전 보류':'전략 실패 · 매수 미승인';
     $('replayGate').className='rr-tag warn';
     const metrics=x=>stat('검증 거래',x.trades+' / '+x.sessions+'일','하루 최대 1주')+stat('순수익 평균',signed(x.meanPct),'왕복 0.20% 차감')+stat('1주 누적 모의손익',usd(x.pnlUsd),'USD · 재투자 없음')+stat('순수익 승률',pc(x.winRate),'표본 비율, 미래 확률 아님')+stat('최대 누적 손익 하락',usd(x.drawdownUsd),'거래 종료 시점 기준')+stat('QQQ 같은 날 평균',signed(x.benchmarkMeanPct),'동일 비용·진입/청산');
-    const candidateCard=candidate?'<div class="rr-replay-pick"><div><span class="rr-eyebrow">이번 일봉 1순위 · '+(candidate.rank.eligible?'고정 조건 통과':'관찰만')+'</span><h3>'+esc(candidate.symbol)+' · '+esc(candidate.name)+'</h3><b>'+candidate.rank.score+'/100 준비 점수</b><p class="rr-help">'+esc(candidate.rank.reasons.join(' · ')||'고정 일봉 조건 통과; 장중 진입은 미검증')+'</p><p class="rr-help">기준 종가 '+usd(candidate.rank.price)+' · 상대강도 '+n(candidate.rank.rs)+'%p · 거래량 '+n(candidate.rank.vol,2)+'배 · ATR '+n(candidate.rank.atr)+'%</p></div><button type="button" class="eval-ghost" data-d="checkQuote">최신 시세 확인</button></div><p data-d="quoteCheck" class="rr-help" role="status">아직 최신 시세 검증 전 · 기준일 '+esc(result.asOf)+' ET</p>':'<div class="rr-unavailable">현재 기준일에 비교 가능한 후보 없음</div>';
+    const candidateCard=candidate?'<div class="rr-replay-pick '+(result.basicPass?'':'rr-replay-failed')+'"><div><span class="rr-eyebrow">이번 일봉 1순위 · '+(candidate.rank.eligible?'고정 조건 통과':'관찰만')+'</span><h3>'+esc(candidate.symbol)+' · '+esc(candidate.name)+'</h3><b>'+candidate.rank.score+'/100 준비 점수</b><p class="rr-help">'+esc(candidate.rank.reasons.join(' · ')||'고정 일봉 조건 통과; 장중 진입은 미검증')+'</p><p class="rr-help">기준 종가 '+usd(candidate.rank.price)+' · 상대강도 '+n(candidate.rank.rs)+'%p · 거래량 '+n(candidate.rank.vol,2)+'배 · ATR '+n(candidate.rank.atr)+'%</p></div><button type="button" class="eval-ghost" data-d="checkQuote">최신 시세 확인</button></div><p data-d="quoteCheck" class="rr-help" role="status">아직 최신 시세 검증 전 · 기준일 '+esc(result.asOf)+' ET</p>':'<div class="rr-unavailable">현재 기준일에 비교 가능한 후보 없음</div>';
     const last=group.transactions.at(-1);
     const lastText=last?'<p class="rr-help">최근 재현: '+esc(last.symbol)+' · '+esc(last.signalDate)+' 신호 → '+esc(last.date)+' 시가 '+usd(last.entry)+' / 종가 '+usd(last.exit)+' · 비용 차감 '+signed(last.grossPct-REPLAY_RULE.costPct)+'</p>':'<p class="rr-help">규칙을 만족한 과거 거래 없음</p>';
     const list=flags.map(f=>'<li><b class="'+(f.pass?'rr-up':'rr-down')+'">'+(f.pass?'통과':'미통과')+'</b> '+esc(f.check)+'<small>'+esc(f.detail)+'</small></li>').join('');
     $('replayOut').innerHTML=candidateCard+'<h4>매일 하나 고른 포트폴리오 규칙 재현</h4><p class="rr-help">'+esc(result.source)+' · '+esc(result.adjustment)+' · '+esc(group.start??'—')+' ~ '+esc(group.end??'—')+' ET · 수신 '+result.received+'/'+result.requested+'종목</p><div class="rr-metrics">'+metrics(group)+'</div>'+lastText+
-    '<h4>비용·기간 스트레스 검증</h4><div class="rr-metrics">'+group.stress.map(x=>stat('왕복 '+n(x.costPct,2)+'%',signed(x.meanPct),'같은 거래, 비용 재계산')).join('')+stat('최근 20세션',signed(group.last20.meanPct),group.last20.trades+'회 거래')+'</div>'+
+    '<h4>시간순 마지막 35% 별도 진단</h4><p class="rr-help">고정 규칙 이후 기간 '+group.holdout.sessions+'일 · 연구 통과는 10건 이상 및 QQQ 초과 양수 필요 · 현재 선정 그룹의 사후 검토, 독립 전시장 검증 아님.</p><div class="rr-metrics">'+metrics(group.holdout)+'</div><h4>비용·기간 스트레스 검증</h4><div class="rr-metrics">'+group.stress.map(x=>stat('왕복 '+n(x.costPct,2)+'%',signed(x.meanPct),'같은 거래, 비용 재계산')).join('')+stat('최근 20세션',signed(group.last20.meanPct),group.last20.trades+'회 거래')+'</div>'+
     (single?'<h4>'+esc(candidate.symbol)+'만 과거에 거래한 경우</h4><div class="rr-metrics">'+metrics(single)+'</div><p class="rr-help">현재 상위 후보를 골라 과거에 적용한 사후 진단입니다. 독립 검증이나 수익 보장이 아닙니다.</p>':'')+
     '<h4>레드팀 검증표</h4><ul class="rr-redteam">'+list+'</ul><details class="rr-detail"><summary>고정 규칙 및 가정</summary><p class="rr-help">직전 일봉 기준 QQQ 대비 20일 상대강도와 5일 모멘텀 양수, 거래량 최소 1.10배, ATR/가격 10% 이하, QQQ 5일 수익률 -3% 이상. 상대강도 45%·모멘텀 25%·거래량 20%·변동성 10%로 순위 결정. 모든 종목의 공통 거래일만 사용하고 다음 시가/종가에 거래를 가정. 중간 손절·익절, 체결 슬리피지, 세금, 환율, 공매도는 미모델링. 총 현금 대비 수익률은 아닙니다.</p></details>';
   }
@@ -77,7 +79,7 @@ export function mountDaytrade(root,{openResearch,openIntraday}={}){
       const q=verifiedQuote(x,symbol);
       if(id!==seq||symbol!==replayCandidate)return;
       const t=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'medium'}).format(q.timestampMs);
-      $('quoteCheck').textContent=usd(q.price)+' · '+t+' KST · '+ageLabel(q.ageSeconds)+' · '+q.source+' · '+q.coverage+' · 장중 진입 조건 미검증';
+      $('quoteCheck').textContent=usd(q.price)+' · '+t+' KST · '+ageLabel(q.ageSeconds)+' · '+(q.freshness==='recent'?'최근 제공사 응답':q.freshness==='delayed'?'지연 시세':'오래된 시세 · 실전 판정 금지')+' · '+q.source+' · '+q.coverage+' · 장중 진입 조건 미검증';
     }catch(e){if(id===seq&&symbol===replayCandidate)$('quoteCheck').textContent='최신 시세 검증 실패 ('+e.message+') · 공급사 권한 연결 필요 · 실전 판단 보류';}
     finally{if(id===seq&&symbol===replayCandidate)button.disabled=false;}
   }

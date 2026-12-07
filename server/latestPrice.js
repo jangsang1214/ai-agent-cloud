@@ -3,7 +3,7 @@ import {assertPublicBarSymbol} from './policy.js';
 const error=(message,statusCode=503)=>Object.assign(new Error(message),{statusCode});
 const positive=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
 export function priceConfig(env=process.env){
-  const provider=env.ATLAS_LATEST_PRICE_PROVIDER;
+  const provider=env.ATLAS_LATEST_PRICE_PROVIDER||((env.APCA_API_KEY_ID&&env.APCA_API_SECRET_KEY)?'alpaca-iex':env.FINNHUB_API_KEY?'finnhub':null);
   const allowed=env.ATLAS_LICENSED_DATA==='true';
   if(provider==='finnhub')return {provider,source:'Finnhub US quote',configured:allowed&&!!env.FINNHUB_API_KEY,coverage:'미국 주식 시세 · 장전·장후 포함 여부 보장 없음'};
   if(provider==='alpaca-iex')return {provider,source:'Alpaca IEX',configured:allowed&&!!env.APCA_API_KEY_ID&&!!env.APCA_API_SECRET_KEY,coverage:'IEX 단일 거래소 체결 · 통합 시세/전 장전·장후 거래 아님'};
