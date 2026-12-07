@@ -1,6 +1,7 @@
 import {parseQuestion,evaluateStock} from './model.js';
 import './panel.css';
 import {catalog,categories,searchCatalog} from './catalog.js';
+import {verifiedQuote,ageLabel} from './quote.js';
 
 const n=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—';
 const price=x=>'$'+n(x);
@@ -38,7 +39,7 @@ function resultMarkup(r){
 }
 export function mountEvaluation(root,{openResearch}={}){
   root.innerHTML=`
-    <div class="eval-welcome"><div class="eval-kicker"><i></i> ATLAS · STOCK INTELLIGENCE</div><h1>어떤 주식이<br class="eval-mobile-break"> 궁금해요?</h1><p>평소처럼 질문해요. ATLAS가 실제 일봉으로 기술적 상태를 평가합니다.</p></div>
+    <div class="eval-welcome"><div class="eval-kicker"><i></i> ATLAS · STOCK INTELLIGENCE</div><h1>어떤 주식이<br class="eval-mobile-break"> 궁금해요?</h1><p>최신 제공사 시세와 완료 일봉 분석을 분리해 보여드려요.</p></div>
     <section class="eval-composer" aria-label="주식 평가">
       <label for="atlasQuestion">종목명 또는 질문</label>
       <form data-e="form"><textarea id="atlasQuestion" maxlength="240" rows="2" placeholder="예: 아이온큐 지금 매수해도 돼?"></textarea><button type="submit" class="eval-submit" data-e="submit"><span>주식 평가</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
@@ -53,13 +54,43 @@ export function mountEvaluation(root,{openResearch}={}){
       </details>
       <p class="eval-small">미국 상장 주식·ETF · 한국어 종목명 및 영문 티커 지원 · 데이터 검증 후 규칙 기반 평가</p><p data-e="context" class="eval-small" hidden></p>
     </section>
+    <section class="eval-current" data-e="quote" aria-label="최신 제공사 시세" aria-live="polite" hidden>
+      <div class="eval-current-head"><div><span class="eval-kicker">PRICE · 별도 시세</span><strong data-e="quoteTitle"></strong></div><button type="button" class="eval-ghost" data-e="refreshQuote">시세 새로고침</button></div>
+      <div data-e="quoteBody"></div>
+      <p class="eval-small">시세는 일봉 점수와 별개입니다. 체결·장전·장후 범위는 공급사에 따라 달라요.</p>
+    </section>
     <section class="eval-answer" data-e="answer" aria-live="polite" aria-busy="false" hidden></section>
     <div class="eval-empty" data-e="empty"><span class="eval-empty-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 18 9 12l4 4 8-10M15 6h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>한 번의 질문으로 핵심만</strong><p>100점 기술 평가, 마지막 종가, 판단 근거, 위험과 주요 가격대가 이곳에 표시됩니다.</p></div></div>
     <div class="eval-footer"><span>실제 데이터만 사용 · 조회 실패 시 점수 미표시</span><span>투자 연구용 · 자동매매 없음</span></div>`;
   const el=k=>root.querySelector('[data-e="'+k+'"]'), input=root.querySelector('#atlasQuestion');
   let controller=null,seq=0,current=null,lastQuery='',previousSymbol=null;
   const answer=el('answer');
-  let catalogLimit=12;
+  let catalogLimit=12,quoteQuestion=null,quoteController=null,quoteSeq=0,latestQuote=null;
+  const qTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'medium'});
+  function renderQuote(q){
+    const value=verifiedQuote(q,quoteQuestion.symbol);
+    const label=value.freshness==='recent'?'최근 제공사 응답':value.freshness==='delayed'?'시세 지연':'오래된 시세';
+    const ch=Number.isFinite(value.changePct)?'<span class="'+(value.changePct>=0?'gain':'loss')+'">'+signed(value.changePct)+' · 제공사 전일 종가 대비</span>':'';
+    el('quoteBody').innerHTML='<div class="eval-current-value"><strong>'+price(value.price)+'</strong><span class="eval-current-badge '+value.freshness+'">'+label+' · '+ageLabel(value.ageSeconds)+'</span>'+ch+'</div><p class="eval-small">시세 시각 '+esc(qTime.format(value.timestampMs))+' KST · '+esc(value.source)+' · '+esc(value.coverage)+'</p>';
+  }
+  async function requestQuote(question){
+    quoteController?.abort();quoteController=new AbortController();const id=++quoteSeq;
+    quoteQuestion=question;latestQuote=null;el('quote').hidden=false;
+    el('quoteTitle').textContent=question.symbol+' 최신 시세 조회';
+    el('refreshQuote').disabled=true;
+    el('quoteBody').innerHTML='<p class="eval-small">최신 시세 공급사를 확인하고 있어요…</p>';
+    try{
+      const r=await fetch('/api/data?'+new URLSearchParams({kind:'latest-price',symbol:question.symbol}),{cache:'no-store',signal:AbortSignal.any([quoteController.signal,AbortSignal.timeout(10000)])});
+      if(id!==quoteSeq)return;
+      if(!r.ok)throw Error(r.status===503?'현재가 공급사가 연결되지 않았거나 권한이 없어요. 아래 완료 일봉만 참고하세요.':r.status===429?'시세 조회 제한에 도달했어요. 잠시 후 새로고침하세요.':'최신 시세를 확인할 수 없어요. 아래 완료 일봉만 참고하세요.');
+      const q=verifiedQuote(await r.json(),question.symbol);
+      if(id!==quoteSeq)return;
+      latestQuote=q;renderQuote(q);
+    }catch(e){if(id===quoteSeq)el('quoteBody').innerHTML='<p class="eval-quote-warning">'+esc(e.name==='TimeoutError'?'최신 시세 응답 시간이 초과됐어요.':e.message||'최신 시세 조회 실패')+'</p>';}
+    finally{if(id===quoteSeq)el('refreshQuote').disabled=false;}
+  }
+  // Age label updates locally without requesting the supplier repeatedly.
+  setInterval(()=>{if(latestQuote&&quoteQuestion&&!root.hidden&&!document.hidden)renderQuote(latestQuote);},15000);
   function renderDirectory(reset=false){
     if(reset)catalogLimit=12;
     const q=el('search').value.trim(),category=el('category').value,items=searchCatalog(q,category);
@@ -81,8 +112,10 @@ export function mountEvaluation(root,{openResearch}={}){
   }
   async function run(raw) {
     lastQuery=raw;current=null;const id=++seq;controller?.abort();controller=new AbortController();
+    quoteController?.abort();++quoteSeq;latestQuote=null;quoteQuestion=null;el('quote').hidden=true;
     const question=parseQuestion(raw,{previousSymbol});
     if(question.error){el('submit').disabled=false;answer.setAttribute('aria-busy','false');showError(question.error,question.choices);return;}
+    void requestQuote(question);
     answer.hidden=false;el('empty').hidden=true;answer.setAttribute('aria-busy','true');el('submit').disabled=true;
     answer.innerHTML='<div class="eval-loading"><i></i><div><strong>'+esc(question.symbol)+' 실제 가격을 확인하고 있어요</strong><p>완료 일봉과 '+esc(question.benchmark)+' 기준 시장을 검증한 다음 점수를 계산합니다.</p></div></div>';
     try{
@@ -99,6 +132,7 @@ export function mountEvaluation(root,{openResearch}={}){
   root.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.symbol||b.dataset.choice){const s=b.dataset.symbol||b.dataset.choice;input.value=s;el('catalog').open=false;run(s);}
+    if(b.dataset.e==='refreshQuote'&&quoteQuestion){void requestQuote(quoteQuestion);}
     if(b.dataset.e==='again'){run(lastQuery||input.value.trim());}
     if(b.dataset.e==='advanced'&&current)openResearch?.(current.question.symbol);
   });

@@ -3,7 +3,7 @@ import { dailyData, getData } from './server/data.js';
 import { apiErrorStatus, enforceBarRateLimit } from './server/policy.js';
 export default defineConfig(({mode})=>{
   const env=loadEnv(mode,process.cwd(),'');
-  for(const key of ['MASSIVE_API_KEY','ATLAS_LICENSED_DATA','ATLAS_DAILY_PROVIDER','ATLAS_YAHOO_ALLOWED','SEC_USER_AGENT','ATLAS_ENABLE_OPTIONS','ATLAS_ENABLE_TRADES','ATLAS_ENABLE_QUOTES'])if(!process.env[key]&&env[key])process.env[key]=env[key];
+  for(const key of ['MASSIVE_API_KEY','ATLAS_LICENSED_DATA','ATLAS_DAILY_PROVIDER','ATLAS_YAHOO_ALLOWED','SEC_USER_AGENT','ATLAS_ENABLE_OPTIONS','ATLAS_ENABLE_TRADES','ATLAS_ENABLE_QUOTES','ATLAS_LATEST_PRICE_PROVIDER','FINNHUB_API_KEY','APCA_API_KEY_ID','APCA_API_SECRET_KEY'])if(!process.env[key]&&env[key])process.env[key]=env[key];
   return {plugins:[{name:'atlas-market-api',configureServer(server){
     for(const path of ['/api/bars','/api/data'])server.middlewares.use(path,async(req,res)=>{
       res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','private, no-store');

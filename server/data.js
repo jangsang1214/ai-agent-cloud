@@ -3,6 +3,7 @@ import { fetchMassiveDailyBars, massiveRequest } from './massive.js';
 import { fetchYahooDailyBars } from './yahoo.js';
 import { fetchMarketHistoryDailyBars } from './marketHistory.js';
 import { assertPublicBarSymbol } from './policy.js';
+import {priceConfig,fetchLatestPrice} from './latestPrice.js';
 const M='https://api.massive.com', SEC='https://data.sec.gov';
 const day=(t=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const iso=t=>new Date(t).toISOString();
@@ -39,6 +40,7 @@ const rows=x=>Array.isArray(x?.results)?x.results:[];
 const envelope=(source,kind,content)=>({source,kind,retrievedAt:iso(Date.now()),...content});
 const meta=()=>[
  ['daily','완료 일봉',dailyProvider()==='market-history'?'Market History (무료 정규장)':dailyProvider()==='massive'?'Massive split-adjusted EOD':dailyProvider()==='yahoo'?'Yahoo unofficial EOD':'Market History / Massive / authorized Yahoo',!!dailyProvider(),'무료 100개 기본; 퀀트 장기 조회는 30초 제한 · 분할 미조정'],
+ ['latest-price','최신 제공사 시세',priceConfig().source,priceConfig().configured,priceConfig().coverage+' · 30초 캐시, 시세 시각 기준 경과 표시'],
  ['intraday','과거 1·5·15분봉','Massive EOD historical',enabled(),'무료 플랜 당일 실시간 아님'],
  ['news','뉴스 · 제공사 심리','Massive',enabled(),'뉴스 원문 검토 필요; 자동 중대성 판단 없음'],
  ['filings','공시 · 실적 · 내부자 신고','SEC EDGAR',secReady(),'10-K/10-Q/8-K/4/13D/13G 등'],
@@ -174,6 +176,12 @@ export async function getData(query={}){
   const config=meta().find(x=>x[0]===kind);if(!config)throw fail('Unknown feed',400);
   if(!config[3])throw fail(config[2]+' not configured / entitlement not enabled');
   const symbol=['macro','calendar','inflation','employment'].includes(kind)?'':assertPublicBarSymbol(query.symbol);
+  if(kind==='latest-price'){
+    try{
+      const out=await cached('latest-price:'+priceConfig().provider+':'+symbol,30000,()=>fetchLatestPrice(symbol));
+      checks.set(kind,{state:'received',at:out.retrievedAt});return out;
+    }catch(e){checks.set(kind,{state:'failed',at:iso(Date.now()),code:e.statusCode??502});throw e;}
+  }
   if(kind==='daily'){
     try{const out=await dailyData(symbol,query.days);checks.set(kind,{state:'received',at:out.retrievedAt});return out;}
     catch(e){checks.set(kind,{state:'failed',at:iso(Date.now()),code:e.statusCode??502});throw e;}

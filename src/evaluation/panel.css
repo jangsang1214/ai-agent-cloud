@@ -57,3 +57,16 @@
 .scan-picker input{width:100%;box-sizing:border-box}
 .scan-picker input[readonly]{color:#a9b8c6}
 .scan-picker select{flex:1}
+
+/* Show provider freshness independently of the historical score. */
+.eval-current{margin-top:16px;border:1px solid #34424f;border-radius:16px;padding:17px;background:#141e28}
+.eval-current-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.eval-current-head>div{display:grid;gap:6px}
+.eval-current-head button{font-size:12px;white-space:nowrap}
+.eval-current-value{display:flex;flex-wrap:wrap;align-items:baseline;gap:9px;margin-top:13px}
+.eval-current-value>strong{font-size:30px;color:#f3f8fb;font-variant-numeric:tabular-nums}
+.eval-current-value>span{font-size:12px}
+.eval-current-badge{padding:5px 8px;border-radius:7px;background:#3e3020;color:#f4d3a6}
+.eval-current-badge.recent{background:#1a3a2d;color:#a3ecc3}
+.eval-current-badge.stale{background:#3a2630;color:#ffc2ce}
+.eval-quote-warning{font-size:14px;color:#efcaaa;margin:14px 0;line-height:1.5}
