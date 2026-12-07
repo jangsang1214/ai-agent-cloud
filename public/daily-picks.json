@@ -1,4 +1,14 @@
 {
   "schema": "atlas-daily-picks-v1",
-  "reports": []
+  "reports": [
+    {
+      "session": "2026-12-07",
+      "generatedAt": "2026-12-07T10:12:08Z",
+      "status": "unavailable",
+      "coverage": "공개 장전 모멘텀 순위와 기업 공시, 시장 보도를 부분 조회. 장전 개별 분봉·체결·호가 및 전 시장 데이터 미확보.",
+      "scanned": null,
+      "summary": "기업별 신규 촉매를 검토했으나 당일 가격 구조와 유동성, 손익비를 검증할 자료가 부족해 실행 가능한 매매 계획을 발행하지 않습니다.",
+      "candidates": []
+    }
+  ]
 }
