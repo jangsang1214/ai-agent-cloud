@@ -2,6 +2,15 @@
   "schema": "atlas-daily-picks-v1",
   "reports": [
     {
+      "session": "2026-12-08",
+      "generatedAt": "2026-12-08T13:48:04.670Z",
+      "status": "unavailable",
+      "coverage": "12월 8일 20:26 KST 장전 분석 기록을 복구했습니다. 공개 시세 요약과 보도 일부를 검토했으나 개별 분봉·체결·호가와 실제 조회 종목 수는 확인되지 않았습니다.",
+      "scanned": null,
+      "summary": "당일 가격 구조, 유동성, 손익비를 검증할 자료가 부족해 매매 후보를 게시하지 않았습니다. 이 항목은 새 장전 분석이 아니라 기존 분석의 데이터 부족 상태를 기록한 것입니다.",
+      "candidates": []
+    },
+    {
       "session": "2026-12-07",
       "generatedAt": "2026-12-07T10:12:08Z",
       "status": "unavailable",
