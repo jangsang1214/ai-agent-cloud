@@ -44,18 +44,21 @@ const defaultState = {
     differentiation: 94
   },
   redTeam: [
-    { id: 'chargeback', title: '기존 카드 Chargeback이면 충분한 것 아닌가?', severity: 'CRITICAL', defense: 54, missing: 'Agent-initiated authorized transaction의 책임 구조와 기존 chargeback 적용 범위 비교' },
-    { id: 'platform', title: 'AI 플랫폼이 책임지면 보험이 필요 없는 것 아닌가?', severity: 'HIGH', defense: 61, missing: '플랫폼 약관·면책 구조와 잔존 위험의 독립성 근거' },
-    { id: 'frequency', title: '사고율이 너무 낮아 보험시장이 형성되지 않는 것 아닌가?', severity: 'HIGH', defense: 48, missing: 'Proxy data 기반 frequency 추정과 최소 경제성 임계치' },
+    { id: 'chargeback', title: '기존 Chargeback이면 충분한 것 아닌가?', severity: 'CRITICAL', defense: 78, missing: '레거시 chargeback의 공백은 확인했지만 최신 Agentic Disputes까지 포함한 잔여손실을 더 입증해야 함' },
+    { id: 'agenticControls', title: 'Visa·Mastercard가 Mandate를 직접 검증하면 보험이 남는가?', severity: 'CRITICAL', defense: 44, missing: 'VIC·Agent Pay 적용 후에도 남는 semantic intent 오류·control failure·cross-rail 손실의 빈도와 책임구조' },
+    { id: 'platform', title: 'AI 플랫폼이 배상하면 별도 보험이 필요 없는 것 아닌가?', severity: 'HIGH', defense: 61, missing: 'AI Agent Provider의 계약상 책임·면책·구상 구조와 보험 피보험이익 정의' },
+    { id: 'frequency', title: '잔여사고율이 너무 낮아 보험시장이 형성되지 않는 것 아닌가?', severity: 'HIGH', defense: 48, missing: 'Agentic control 적용 후 residual frequency·severity proxy와 최소 경제성 임계치' },
     { id: 'moral', title: '사용자의 도덕적 해이가 커지지 않는가?', severity: 'MEDIUM', defense: 72, missing: '자기부담금·권한로그·고의행위 면책 구조 정교화' }
   ]
 };
 
 const evidenceClaims = [
-  { claim: 'Agent-delegated 결제는 인간이 직접 결제하는 방식보다 의도불일치·권한확인·책임소재 위험을 추가한다.', source: 'Federal Reserve 2026-09-28 / BIS 2026-11-09', score: 84, status: 'H1 PASS' },
-  { claim: '결제 네트워크도 Agent 거래에 기존 결제와 다른 identity·intent·control 계층을 새로 도입하고 있다.', source: 'Visa 2026-10-20 / Mastercard 2026-09-30', score: 89, status: 'VERIFIED' },
-  { claim: '이 추가 위험이 기존 chargeback·소비자보호 규칙으로 충분히 해결되지 않는다.', source: 'H2 검증 필요', score: 45, status: 'NEXT TEST' },
-  { claim: '추가 위험이 독립적인 보험상품을 만들 만큼 빈번하고 큰 손실을 발생시킨다.', source: '실제 loss frequency / severity 데이터 필요', score: 25, status: 'NOT PROVEN' }
+  { claim: 'Agent-delegated 결제는 인간이 직접 결제하는 방식보다 의도불일치·권한확인·책임소재 위험을 추가한다.', source: 'Federal Reserve 2026-09 / BIS 2026-11', score: 84, status: 'H1 통과' },
+  { claim: '레거시 fraud·chargeback 규칙은 사용자가 권한을 준 뒤 그 범위를 넘긴 거래를 항상 비인가 거래로 보호하지 않는다.', source: 'CFPB Reg E·Reg Z / Visa·Mastercard dispute rules', score: 92, status: 'H2-A 통과' },
+  { claim: '반대로 최신 Visa VIC·Mastercard Agent Pay는 사용자 의도·권한·한도를 결제 흐름에서 직접 검증하고 분쟁증거까지 만든다.', source: 'Visa VIC / Mastercard Verifiable Intent 2026', score: 95, status: '핵심 반박 확인' },
+  { claim: '한국 금융당국도 인간 행위 중심 전자금융·소비자보호 체계가 AI 추천·실행을 포괄하는 데 한계가 있다고 보고 권한·책임 규율체계를 추진 중이다.', source: '금융위원회 2026-12-01', score: 96, status: '국내 근거 확인' },
+  { claim: '최신 Agent 전용 통제까지 적용한 뒤에도 보험으로 이전할 만큼 독립적이고 중요한 잔여위험이 남는다.', source: '실제 residual-loss / liability mapping 필요', score: 58, status: 'H2-B 미검증' },
+  { claim: '그 잔여위험이 독립 보험상품을 만들 만큼 빈번하고 큰 손실을 발생시킨다.', source: 'frequency / severity 데이터 필요', score: 25, status: 'H3 미검증' }
 ];
 
 const projects = [
@@ -218,7 +221,7 @@ function renderEvidence(root){
       return '<tr><td><strong>'+c.claim+'</strong></td><td>'+c.source+'</td><td><span class="comp-score-pill '+cls+'">'+c.score+'</span></td><td>'+c.status+'</td></tr>';
     }).join('')+
     '</tbody></table></div>'+
-    '<div class="comp-note">다음 연결 포인트 · IMF/BIS/Fed/Visa/Mastercard 원문, 국내 전자금융거래법·약관, chargeback 규정, 카드 fraud proxy data.</div>';
+    '<div class="comp-note"><strong>H2 판정 · 조건부 통과</strong><br>레거시 chargeback·비인가거래 보호만으로는 위임범위 초과를 항상 해결하지 못한다는 근거는 강함. 그러나 Visa VIC·Mastercard Agent Pay가 의도·권한·한도를 직접 검증하므로, 이 최신 통제 이후에도 남는 residual risk가 경제적으로 중요한지는 아직 미검증. Evidence 점수는 출처 강도이지 가설의 참일 확률이 아님.</div>';
 }
 
 function renderRisk(root,state){
@@ -397,11 +400,13 @@ function renderSimpleValidation(root,state,navigate,step=0){
   let body='';
 
   if(step===0){
+    const verified=evidenceClaims.filter(c=>c.score>=80).length;
+    const open=evidenceClaims.length-verified;
     body='<div class="simple-proof-list">'+evidenceClaims.map(c=>{
       const ok=c.score>=80;
-      return '<div class="simple-proof"><span class="'+(ok?'proof-ok':'proof-warn')+'">'+(ok?'✓':'!')+'</span><div><strong>'+c.claim+'</strong><small>'+c.source+'</small></div><b>'+(ok?'확인':'더 필요')+'</b></div>';
+      return '<div class="simple-proof"><span class="'+(ok?'proof-ok':'proof-warn')+'">'+(ok?'✓':'!')+'</span><div><strong>'+c.claim+'</strong><small>'+c.source+'</small></div><b>'+c.status+'</b></div>';
     }).join('')+'</div>'+
-    '<div class="simple-tip">지금은 <strong>2개는 충분히 강하고, 2개는 추가 검증이 필요</strong>해요.</div>';
+    '<div class="simple-tip"><strong>H2는 조건부 통과.</strong> 근거가 강한 주장 '+verified+'개, 아직 열려 있는 주장 '+open+'개예요. 다음 핵심은 <strong>Visa·Mastercard의 Agent 전용 통제 이후에도 남는 손실</strong>을 찾는 것입니다.</div>';
   }
 
   if(step===1){
