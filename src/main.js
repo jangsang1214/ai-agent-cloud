@@ -151,8 +151,8 @@ function shell() {
           <div><strong>ATLAS</strong><span>TRADING OS</span></div>
         </div>
         <nav class="nav-list" aria-label="주요 메뉴">
-          <button class="nav-item active" data-view="evaluation" type="button" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5M8 10.5h5M10.5 8v5"/></svg></span>주식 평가</button>
-          <button class="nav-item" data-view="market" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l5-5 4 3 6-8M16 6h4v4"/></svg></span>시장·관심종목</button>
+          <button class="nav-item active" data-view="evaluation" type="button" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5M8 10.5h5M10.5 8v5"/></svg></span>분석</button>
+          <button class="nav-item" data-view="market" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l5-5 4 3 6-8M16 6h4v4"/></svg></span>시장</button>
           <button class="nav-item" data-view="daily" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 3-8 11h7l-1 7 8-11h-7z"/></svg></span>오늘의 단타</button>
           <button class="nav-item" data-view="research" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7l-6 9a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-9V3M7 15h10"/></svg></span>리서치</button>
           <button class="nav-item" data-view="business" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M7 16l4-4 3 3 3-4"/></svg></span>사업 검증</button>
@@ -714,7 +714,7 @@ mountDaytrade(document.querySelector('#daytradeDesk'),{
   openIntraday(symbol){const profile=document.querySelector('[data-r="profile"]'),input=document.querySelector('[data-r="symbol"]');profile.value=['QLD','IONQ'].includes(symbol)?symbol:'DAY';input.value=symbol;profile.dispatchEvent(new Event('change'));openResearchTab('researchDesk');window.scrollTo({top:0,behavior:'instant'});}
 });
 mountComparison(document.querySelector('#compareDesk'),{openResearch(symbol){openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});window.scrollTo({top:0,behavior:'instant'});}});
-mountEvaluation(document.querySelector('#evaluationView'),{openResearch(symbol){
+mountEvaluation(document.querySelector('#evaluationView'),{openDaily(){openView('daily');},openData(){openView('data');},openResearch(symbol){
   openView('research');openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});
 }});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>openView(button.dataset.view)));
