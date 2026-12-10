@@ -51,17 +51,19 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
   let controller=null,seq=0,current=null,lastQuery='',previousSymbol=null;
   const answer=el('answer');
   answer.after(el('quote'));void homeBrief(el('brief'));
-  let catalogLimit=12,quoteQuestion=null,quoteController=null,quoteSeq=0,latestQuote=null;
+  let catalogLimit=12,quoteQuestion=null,quoteController=null,quoteSeq=0,latestQuote=null,quoteState='idle';
+  function inlineQuote(){const host=el('quoteInline');if(!host||!current||current.question.symbol!==quoteQuestion?.symbol)return;host.replaceChildren();if(latestQuote){const v=verifiedQuote(latestQuote,current.question.symbol);const strong=document.createElement('strong');strong.textContent=price(v.price);const label=document.createElement('span');label.textContent=(v.freshness==='recent'?'최근 제공사 시세':v.freshness==='delayed'?'지연 시세':'오래된 시세')+' · '+ageLabel(v.ageSeconds)+' · '+v.source;host.append(strong,label);}else{const span=document.createElement('span');span.textContent=quoteState==='failed'?'현재가 미확인 · 완료 일봉만 참고':'현재가 확인 중…';host.append(span);if(quoteState==='failed'){const b=document.createElement('button');b.type='button';b.className='eval-ghost';b.dataset.e='connectData';b.textContent='연결 확인';host.append(b);}}}
   const qTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'medium'});
   function renderQuote(q){
     const value=verifiedQuote(q,quoteQuestion.symbol);
     const label=value.freshness==='recent'?'최근 제공사 응답':value.freshness==='delayed'?'시세 지연':'오래된 시세';
     const ch=Number.isFinite(value.changePct)?'<span class="'+(value.changePct>=0?'gain':'loss')+'">'+signed(value.changePct)+' · 제공사 전일 종가 대비</span>':'';
+    inlineQuote();
     el('quoteBody').innerHTML='<div class="eval-current-value"><strong>'+price(value.price)+'</strong><span class="eval-current-badge '+value.freshness+'">'+label+' · '+ageLabel(value.ageSeconds)+'</span>'+ch+'</div><p class="eval-small">시세 시각 '+esc(qTime.format(value.timestampMs))+' KST · '+esc(value.source)+' · '+esc(value.coverage)+'</p>';
   }
   async function requestQuote(question){
     quoteController?.abort();quoteController=new AbortController();const id=++quoteSeq;
-    quoteQuestion=question;latestQuote=null;el('quote').hidden=false;
+    quoteQuestion=question;latestQuote=null;quoteState='loading';inlineQuote();el('quote').hidden=false;
     el('quoteTitle').textContent=question.symbol+' 최신 시세 조회';
     el('refreshQuote').disabled=true;
     el('quoteBody').innerHTML='<p class="eval-small">최신 시세 공급사를 확인하고 있어요…</p>';
@@ -71,8 +73,8 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
       if(!r.ok)throw Error(r.status===503?'현재가 공급사가 연결되지 않았거나 권한이 없어요. 아래 완료 일봉만 참고하세요.':r.status===429?'시세 조회 제한에 도달했어요. 잠시 후 새로고침하세요.':'최신 시세를 확인할 수 없어요. 아래 완료 일봉만 참고하세요.');
       const q=verifiedQuote(await r.json(),question.symbol);
       if(id!==quoteSeq)return;
-      latestQuote=q;renderQuote(q);
-    }catch(e){if(id===quoteSeq)el('autoQuote').checked=false;if(id===quoteSeq)el('quoteBody').innerHTML='<p class="eval-quote-warning">'+esc(e.name==='TimeoutError'?'최신 시세 응답 시간이 초과됐어요.':e.message||'최신 시세 조회 실패')+'</p>';}
+      latestQuote=q;quoteState='received';renderQuote(q);
+    }catch(e){if(id===quoteSeq){quoteState='failed';inlineQuote();el('autoQuote').checked=false;}if(id===quoteSeq)el('quoteBody').innerHTML='<p class="eval-quote-warning">'+esc(e.name==='TimeoutError'?'최신 시세 응답 시간이 초과됐어요.':e.message||'최신 시세 조회 실패')+'</p>';}
     finally{if(id===quoteSeq)el('refreshQuote').disabled=false;}
   }
   // Age label updates locally without requesting the supplier repeatedly.
@@ -110,7 +112,7 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
       const a=await getBars(question.symbol,signal);
       const b=question.symbol===question.benchmark?a:await getBars(question.benchmark,signal);
       if(id!==seq)return;
-      current=evaluateStock(question,a,b);previousSymbol=question.symbol;el('context').hidden=false;el('context').textContent='현재 대화 종목: '+previousSymbol+' · “그럼 추매해도 돼?”라고 이어서 물어보세요.';answer.innerHTML=simpleMarkup(current);if(root.getClientRects().length)answer.scrollIntoView({block:'start',behavior:'instant'});
+      current=evaluateStock(question,a,b);previousSymbol=question.symbol;el('context').hidden=false;el('context').textContent='현재 대화 종목: '+previousSymbol+' · “그럼 추매해도 돼?”라고 이어서 물어보세요.';answer.innerHTML=simpleMarkup(current);inlineQuote();if(root.getClientRects().length)answer.scrollIntoView({block:'start',behavior:'instant'});
     }catch(e){if(id===seq)showError(e.name==='TimeoutError'?'조회 시간이 초과됐어요. 잠시 후 다시 평가해 주세요.':e.message||'데이터 검증에 실패했습니다.');}
     finally{if(id===seq){answer.setAttribute('aria-busy','false');el('submit').disabled=false;}}
   }
@@ -123,10 +125,11 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
     if(b.dataset.e==='again'){run(lastQuery||input.value.trim());}
     if(b.dataset.e==='advanced'&&current)openResearch?.(current.question.symbol);
     if(b.dataset.e==='daily')openDaily?.();
+    if(b.dataset.e==='connectData')openData?.();
     if(b.dataset.e==='briefRefresh')void homeBrief(el('brief'));
     if(b.dataset.e==='track'&&current)trackCurrent(current,root);
     if(b.dataset.e==='share'&&current)void shareCard(current).catch(()=>{b.textContent='공유 실패 · 재시도';});
     if(b.dataset.e==='contextFetch'&&current){const host=el('evidence');b.disabled=true;void loadEvidence(current,host,controller.signal).finally(()=>{b.disabled=false;});}
-    if(b.dataset.e==='home'){root.classList.remove('simple-has-query');el('home').hidden=false;answer.hidden=true;el('quote').hidden=true;controller?.abort();quoteController?.abort();++seq;++quoteSeq;current=null;latestQuote=null;quoteQuestion=null;el('submit').disabled=false;el('empty').hidden=false;void homeBrief(el('brief'));input.focus();}
+    if(b.dataset.e==='home'){root.classList.remove('simple-has-query');el('home').hidden=false;answer.hidden=true;el('quote').hidden=true;controller?.abort();quoteController?.abort();++seq;++quoteSeq;current=null;latestQuote=null;quoteQuestion=null;el('submit').disabled=false;answer.setAttribute('aria-busy','false');el('empty').hidden=false;void homeBrief(el('brief'));input.focus();}
   });
 }
