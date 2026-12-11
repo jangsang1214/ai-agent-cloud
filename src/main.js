@@ -158,6 +158,7 @@ function shell() {
           <button class="nav-item" data-view="business" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M7 16l4-4 3 3 3-4"/></svg></span>사업 검증</button>
           <button class="nav-item" data-view="data" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span>데이터</button>
         </nav>
+        <div class="desk-mobile-nav" aria-label="빠른 메뉴"><button type="button" data-view="evaluation">홈</button><button type="button" data-view="daily">오늘의 단타</button><button type="button" data-journal>투자 기록</button><button type="button" data-view="more">더보기</button></div>
         <div class="side-note">
           <span>ATLAS 원칙</span>
           <strong>결론보다 근거</strong>
@@ -166,7 +167,7 @@ function shell() {
       </aside>
 
       <main class="workspace">
-        <section class="atlas-view" id="evaluationView" aria-label="주식 평가"></section>
+        <section class="atlas-view" id="evaluationView" aria-label="주식 평가"></section><section class="atlas-view" id="moreView" hidden aria-label="더보기"><div class="desk-card"><h1>더보기</h1><div class="desk-more"><button class="eval-ghost" data-view="market">시장·관심종목 ›</button><button class="eval-ghost" data-view="research">전문가 리서치 ›</button><button class="eval-ghost" data-view="business">사업 검증 ›</button><button class="eval-ghost" data-view="data">데이터 연결 ›</button></div></div></section>
         <section class="atlas-view" id="dailyView" hidden aria-label="오늘의 단타"><section id="dailyDesk"></section></section>
         <section class="atlas-view" id="researchView" hidden aria-label="리서치">
           <header class="atlas-view-header"><p class="eyebrow">리서치 / WORKSPACE</p></header>
@@ -668,7 +669,7 @@ function renderAll() {
   renderDecision();
 }
 
-const viewIds={evaluation:'evaluationView',market:'marketView',daily:'dailyView',research:'researchView',business:'businessView',data:'dataView'};
+const viewIds={evaluation:'evaluationView',market:'marketView',daily:'dailyView',research:'researchView',business:'businessView',data:'dataView',more:'moreView'};
 function openView(name){
   if(!Object.hasOwn(viewIds,name))return;
   for(const [key,id] of Object.entries(viewIds))document.getElementById(id).hidden=key!==name;
@@ -705,7 +706,7 @@ const overview=mountResearchOverview(document.querySelector('#researchOverview')
   openResearchTab(id);window.scrollTo({top:0,behavior:'instant'});
 }});
 const dailyPicks=mountDailyPicks(document.querySelector('#dailyDesk'),{
-  openResearch(symbol){openView('research');openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});},
+  openResearch(symbol){openView('evaluation');evaluation.selectSymbol(symbol);},
   openDaytrade(){openView('research');openResearchTab('daytradeDesk');}
 });
 mountJournal(document.querySelector('#journalDesk'));
@@ -714,9 +715,10 @@ mountDaytrade(document.querySelector('#daytradeDesk'),{
   openIntraday(symbol){const profile=document.querySelector('[data-r="profile"]'),input=document.querySelector('[data-r="symbol"]');profile.value=['QLD','IONQ'].includes(symbol)?symbol:'DAY';input.value=symbol;profile.dispatchEvent(new Event('change'));openResearchTab('researchDesk');window.scrollTo({top:0,behavior:'instant'});}
 });
 mountComparison(document.querySelector('#compareDesk'),{openResearch(symbol){openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});window.scrollTo({top:0,behavior:'instant'});}});
-mountEvaluation(document.querySelector('#evaluationView'),{openDaily(){openView('daily');},openData(){openView('data');},openResearch(symbol){
+const evaluation=mountEvaluation(document.querySelector('#evaluationView'),{openDaily(){openView('daily');},openData(){openView('data');},openResearch(symbol){
   openView('research');openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});
 }});
+document.querySelector('[data-journal]').addEventListener('click',()=>{openView('evaluation');evaluation.openJournal();});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>openView(button.dataset.view)));
 document.querySelectorAll('[data-research]').forEach(button=>button.addEventListener('click',()=>openResearchTab(button.dataset.research)));
 bind();

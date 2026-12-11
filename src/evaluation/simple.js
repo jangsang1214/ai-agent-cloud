@@ -24,11 +24,11 @@ function chart(r,p){
  const bars=rows.map((b,i)=>{const color=b.close>=b.open?'#e98286':'#7599ef';return '<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+y(b.high)+'" y2="'+y(b.low)+'" stroke="'+color+'"/><rect x="'+(x(i)-2)+'" y="'+Math.min(y(b.open),y(b.close))+'" width="4" height="'+Math.max(1,Math.abs(y(b.open)-y(b.close)))+'" fill="'+color+'" rx=".6"/>';}).join('');
  return '<svg viewBox="0 0 320 210" role="img" aria-label="최근 30개 완료 일봉과 연구 가격선">'+[.25,.5,.75].map(t=>'<path d="M8 '+(16+164*t)+' H226" stroke="#35383d" opacity=".6"/>').join('')+(p?'<rect x="8" y="'+y(p.target)+'" width="218" height="'+(y(p.entry)-y(p.target))+'" fill="#e98286" opacity=".07"/><rect x="8" y="'+y(p.entry)+'" width="218" height="'+(y(p.stop)-y(p.entry))+'" fill="#7599ef" opacity=".09"/>':'')+bars+lines+'<text x="8" y="202" fill="#a5aab1" font-size="9">'+esc(rows[0].date.slice(5))+'</text><text x="226" y="202" text-anchor="end" fill="#a5aab1" font-size="9">'+esc(rows.at(-1).date.slice(5))+'</text></svg>';
 }
-function load(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.filter(x=>validPlan(x.plan)).slice(-50):[];}catch{return [];}}
+export function loadPlans(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.filter(x=>validPlan(x?.plan)).slice(-50):[];}catch{return [];}}
 const save=a=>localStorage.setItem(KEY,JSON.stringify(a.slice(-50)));
 const id=p=>[p.symbol,p.asOf,p.startDay,p.entry,p.stop,p.target,p.source,p.adjustment].join('|');
 export function updateTracking(r){
- const records=load();let changed=false;
+ const records=loadPlans();let changed=false;
  for(const x of records)if(x.plan.symbol===r.question.symbol&&!['target','stopped','ambiguous','expired-open','not-triggered'].includes(x.result?.state)){x.result=verifyTracked(x.plan,r);changed=true;}
  if(changed)try{save(records);}catch{}
  return records.filter(x=>x.plan.symbol===r.question.symbol).slice(-5).reverse();
@@ -39,7 +39,7 @@ function trackMarkup(rows){
 export function simpleMarkup(r){
  const p=researchPlan(r),t=tone(r),records=updateTracking(r);
  const factors=r.factors.map(f=>'<div class="simple-factor"><b>'+esc(f.label)+'</b><span>'+f.score+'/100</span><p>'+esc(f.detail)+'</p></div>').join('');
- return '<div class="simple-heading"><div><span class="simple-eyebrow">'+esc(r.asOf)+' ET · 완료 일봉</span><h2>'+esc(r.question.name)+' <small>'+esc(r.question.symbol)+'</small></h2></div><button type="button" class="eval-ghost simple-share" data-e="share" aria-label="분석 카드 이미지 공유">공유</button></div>'+
+ return '<div class="simple-heading"><div><span class="simple-eyebrow">'+esc(r.asOf)+' ET · 완료 일봉</span><h2>'+esc(r.question.name)+' <small>'+esc(r.question.symbol)+'</small></h2></div><div class="desk-head-actions"><button type="button" class="eval-ghost" data-e="favorite" aria-pressed="false" aria-label="관심종목 저장">☆</button><button type="button" class="eval-ghost simple-share" data-e="share" aria-label="분석 카드 이미지 공유">공유</button></div></div>'+
  '<div class="simple-verdict"><div><strong class="simple-judgment '+t+'">'+esc(verdict(r,p))+'</strong><p>'+price(r.price)+' <span class="'+(r.change>=0?'simple-up':'simple-down')+'">'+pct(r.change)+'</span><small> · 마지막 종가</small></p></div><div class="simple-score"><small>일봉 기술 점수</small><b>'+r.score+'</b><small>확률 아님</small></div></div>'+
  '<p class="simple-summary">'+esc(r.summary)+'</p><div class="simple-quote-line" data-e="quoteInline" aria-live="polite">현재가 별도 조회 중</div>'+
  '<section class="simple-section"><h3>'+(p?'가정 진입 '+price(p.entry)+' · 목표 '+price(p.target):'다음에 확인할 가격')+'</h3><div class="simple-levels">'+(p?'<article class="target"><small>목표</small><b>'+price(p.target)+'</b><span>'+pct(p.upside)+'</span></article><article><small>가정 진입</small><b>'+price(p.entry)+'</b><span>손익비 '+fmt(p.rr,1)+':1</span></article><article class="stop"><small>무효화</small><b>'+price(p.stop)+'</b><span>'+pct(-p.downside)+'</span></article>':'<article><small>20일 저점</small><b>'+price(r.support)+'</b><span>지지 참고</span></article><article><small>마지막 종가</small><b>'+price(r.price)+'</b><span>실시간 아님</span></article><article><small>20일 고점</small><b>'+price(r.resistance)+'</b><span>저항 참고</span></article>')+'</div><p class="eval-small">'+(p?'일봉 상승 OTE 70.5% · 구조 저점 아래 0.1 ATR · 직전 20일 고점. 비용 전 2:1 이상, 위험폭 0.5~8% 조건. 실시간 매수 신호 아님.':'검증된 진입·목표·손절 조건이 부족해 매매 계획을 만들지 않았어요. 위 가격은 과거 구조 참고선입니다.')+'</p></section>'+
@@ -47,11 +47,11 @@ export function simpleMarkup(r){
  '<details class="eval-detail simple-details"><summary>왜 이런 판단인가요?</summary>'+factors+'<p>일봉 OTE: '+(r.zone?price(r.zone[0])+' ~ '+price(r.zone[2])+' · 중심 '+price(r.zone[1]):'미확인')+' · RSI '+fmt(r.metrics.rsi14,1)+' · ATR '+fmt(r.metrics.atrPct,1)+'%</p><p>시장 20%, 추세 30%, 구조 20%, 거래량 10%, 위험 20%의 기술 점수. '+esc(r.source)+' · '+esc(r.adjustment)+' · '+r.bars+'개 일봉.</p></details>'+
  '<details class="eval-detail simple-details"><summary>실적·뉴스·위험 확인</summary><p>일봉 점수에는 최신 뉴스·실적·체결 VP가 반영되지 않았습니다. 원문을 따로 확인할 수 있어요.</p><button type="button" class="eval-ghost" data-e="contextFetch">최신 공시·뉴스 조회</button><div data-e="evidence" aria-live="polite"></div>'+r.warnings.map(w=>'<p>'+esc(w)+'</p>').join('')+'</details>'+
  '<section class="simple-section"><h3>연구 계획 추적</h3><div data-e="trackRows">'+trackMarkup(records)+'</div>'+(p?'<button type="button" class="eval-ghost" data-e="track">이 계획 기록하기</button>':'')+'<p class="eval-small">이 기기에 저장 · 다음 미국 거래일부터 최대 5개 완료 일봉으로 재평가 시 확인. 같은 봉의 순서는 미확정 처리하며 실제 체결·수익이 아닙니다.</p><p data-e="trackMsg" role="status" class="eval-small"></p></section>'+
- '<div class="eval-actions"><button type="button" data-e="again" class="eval-ghost">다시 평가</button><button type="button" data-e="advanced" class="eval-ghost">정밀 분석 →</button></div><p class="eval-disclaimer">투자 연구용 · 자동 주문 없음 · 투자 자문가 아님</p>';
+ '<div class="eval-actions"><button type="button" data-e="again" class="eval-ghost">다시 평가</button><button type="button" data-e="advanced" class="eval-ghost">정밀 분석 →</button><button type="button" data-e="journalOpen" class="eval-ghost">전체 연구 기록 →</button></div><p class="eval-disclaimer">투자 연구용 · 자동 주문 없음 · 투자 자문가 아님</p>';
 }
 export function trackCurrent(r,root){
  const p=makeTracked(r);const msg=root.querySelector('[data-e="trackMsg"]');if(!p){msg.textContent='기록 가능한 연구 계획이 없어요.';return;}
- try{const records=load();if(!records.some(x=>id(x.plan)===id(p))){records.push({plan:p,result:{state:'waiting',days:0}});save(records);}
+ try{const records=loadPlans();if(!records.some(x=>id(x.plan)===id(p))){records.push({plan:p,result:{state:'waiting',days:0}});save(records);}
  root.querySelector('[data-e="trackRows"]').innerHTML=trackMarkup(updateTracking(r));msg.textContent='이 기기에 연구 계획을 기록했어요.';}catch{msg.textContent='기기 저장에 실패했어요.';}
 }
 export async function shareCard(r){

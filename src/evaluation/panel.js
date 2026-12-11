@@ -2,7 +2,8 @@ import {parseQuestion,evaluateStock} from './model.js';
 import './panel.css';
 import {catalog,categories,searchCatalog} from './catalog.js';
 import {verifiedQuote,ageLabel} from './quote.js';
-import {simpleMarkup,shareCard,trackCurrent,loadEvidence,homeBrief} from './simple.js';
+import {simpleMarkup,shareCard,trackCurrent,loadEvidence,homeBrief,loadPlans,updateTracking} from './simple.js';
+import {readPrefs,putPrefs,dashboardMarkup,journalMarkup,suggestionMarkup,pendingSymbols} from './desk.js';
 
 const n=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—';
 const price=x=>'$'+n(x);
@@ -19,7 +20,7 @@ function spark(prices){
 }
 async function getBars(symbol,signal){
   const response=await fetch('/api/bars?'+new URLSearchParams({symbol,days:'100'}),{signal,cache:'no-store'});
-  if(!response.ok)throw Error(response.status===429?'데이터 조회 제한에 도달했어요. 잠시 후 다시 평가해 주세요.':response.status===404?'해당 종목의 일봉을 찾지 못했어요. 티커를 확인해 주세요.':'실제 일봉을 불러오지 못했어요. 잠시 후 다시 시도하세요.');
+  if(!response.ok)throw Object.assign(Error(response.status===429?'데이터 조회 제한에 도달했어요. 잠시 후 다시 평가해 주세요.':response.status===404?'해당 종목의 일봉을 찾지 못했어요. 티커를 확인해 주세요.':'실제 일봉을 불러오지 못했어요. 잠시 후 다시 시도하세요.'),{status:response.status});
   return response.json();
 }
 export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
@@ -27,7 +28,7 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
     <div class="eval-welcome"><div class="eval-kicker"><i></i> ATLAS · INVEST SMARTER</div><h1>어떤 주식이 궁금해요?</h1><p>결론, 주요 가격, 위험까지 한 번에.</p></div>
     <section class="eval-composer" aria-label="주식 평가">
       <div class="simple-home-head"><label for="atlasQuestion">종목명 또는 질문</label><button type="button" class="eval-ghost simple-back" data-e="home">홈으로</button></div>
-      <form data-e="form"><textarea id="atlasQuestion" maxlength="240" rows="2" placeholder="예: 아이온큐 지금 매수해도 돼?"></textarea><button type="submit" class="eval-submit" data-e="submit"><span>주식 평가</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+      <form data-e="form"><textarea id="atlasQuestion" maxlength="240" rows="2" placeholder="예: 아이온큐 지금 매수해도 돼?"></textarea><button type="submit" class="eval-submit" data-e="submit"><span>주식 평가</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form><div class="desk-suggestions" data-e="suggestions" hidden></div>
       <div class="eval-quick"><span>빠른 평가</span>${quick.map(([ticker,name])=>`<button type="button" data-symbol="${ticker}">${name} <small>${ticker}</small></button>`).join('')}</div>
       <details class="eval-catalog" data-e="catalog">
        <summary><span>종목 목록 검색</span><small>${catalog.length}개 탐색 후보 · 전체 티커 직접 입력 가능</small></summary>
@@ -44,13 +45,24 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
       <div data-e="quoteBody"></div><label class="eval-small"><input data-e="autoQuote" type="checkbox"> 이 화면에서 30초마다 시세 확인 (실제 체결 시각 기준)</label>
       <p class="eval-small">시세는 일봉 점수와 별개입니다. 체결·장전·장후 범위는 공급사에 따라 달라요.</p>
     </section>
-    <section class="eval-answer" data-e="answer" aria-live="polite" aria-busy="false" hidden></section><section class="simple-home" data-e="home"><div class="simple-home-head"><h2>오늘의 투자 기회</h2><button class="eval-ghost" type="button" data-e="daily">전체 보기 →</button></div><div data-e="brief" aria-live="polite"></div><button class="eval-ghost" type="button" data-e="briefRefresh">보고서 갱신</button></section>
+    <section class="eval-answer" data-e="answer" aria-live="polite" aria-busy="false" hidden></section><section class="simple-home" data-e="homePanel"><div class="simple-home-head"><h2>오늘의 투자 기회</h2><button class="eval-ghost" type="button" data-e="daily">전체 보기 →</button></div><div data-e="brief" aria-live="polite"></div><button class="eval-ghost" type="button" data-e="briefRefresh">보고서 갱신</button></section>
+    <div data-e="dashboard"></div><section class="desk-card" data-e="journal" hidden></section>
     <div class="eval-empty" data-e="empty"><span class="eval-empty-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 18 9 12l4 4 8-10M15 6h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>한 번의 질문으로 핵심만</strong><p>100점 기술 평가, 마지막 종가, 판단 근거, 위험과 주요 가격대가 이곳에 표시됩니다.</p></div></div>
     <div class="eval-footer"><span>실제 데이터만 사용 · 조회 실패 시 점수 미표시</span><span>투자 연구용 · 자동매매 없음</span></div>`;
   const el=k=>root.querySelector('[data-e="'+k+'"]'), input=root.querySelector('#atlasQuestion');
   let controller=null,seq=0,current=null,lastQuery='',previousSymbol=null;
   const answer=el('answer');
   answer.after(el('quote'));void homeBrief(el('brief'));
+  let prefs=readPrefs(localStorage),journalController=null,journalSeq=0;
+  function refreshHome(){prefs=readPrefs(localStorage);el('dashboard').innerHTML=dashboardMarkup(prefs,loadPlans());}
+  function syncStar(){const b=el('favorite');if(!b||!current)return;const on=prefs.favorites.includes(current.question.symbol);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'관심종목 제거':'관심종목 저장');}
+  function stopJournal(){++journalSeq;journalController?.abort();el('journal').hidden=true;}
+  function hideHome(){el('homePanel').hidden=true;el('dashboard').hidden=true;el('empty').hidden=true;el('suggestions').hidden=true;}
+  function resetEvaluation(){controller?.abort();quoteController?.abort();++seq;++quoteSeq;current=null;latestQuote=null;quoteQuestion=null;el('submit').disabled=false;answer.setAttribute('aria-busy','false');answer.hidden=true;el('quote').hidden=true;}
+  function openJournal(){stopJournal();resetEvaluation();hideHome();root.classList.add('simple-has-query');el('journal').hidden=false;el('journal').innerHTML=journalMarkup(loadPlans());el('journal').scrollIntoView({block:'start'});}
+  async function refreshJournal(){const b=el('journalRefresh');if(!b||b.disabled)return;const symbols=pendingSymbols(loadPlans());if(!symbols.length)return;journalController?.abort();journalController=new AbortController();const signal=journalController.signal,id=++journalSeq;const bench=new Map(),errors=[];let done=0;b.disabled=true;
+    try{for(const symbol of symbols){if(signal.aborted||id!==journalSeq)return;el('journalStatus').textContent=symbol+' · '+(done+1)+'/'+symbols.length+' 검증 중';try{const q=parseQuestion(symbol);if(q.error)throw Error(q.error);const a=await getBars(symbol,signal);if(symbol===q.benchmark)bench.set(q.benchmark,a);if(!bench.has(q.benchmark))bench.set(q.benchmark,await getBars(q.benchmark,signal));if(signal.aborted||id!==journalSeq)return;updateTracking(evaluateStock(q,a,bench.get(q.benchmark)));done++;}catch(e){if(signal.aborted||id!==journalSeq)return;errors.push(symbol+' '+e.message);if(e.status===429)break;}}}finally{if(id===journalSeq&&!signal.aborted){el('journal').innerHTML=journalMarkup(loadPlans());el('journalStatus').textContent=done+'/'+symbols.length+'종목 자료 검증 완료'+(errors.length?' · 미확인 '+errors.join(', '):'');refreshHome();}}}
+  refreshHome();
   let catalogLimit=12,quoteQuestion=null,quoteController=null,quoteSeq=0,latestQuote=null,quoteState='idle';
   function inlineQuote(){const host=el('quoteInline');if(!host||!current||current.question.symbol!==quoteQuestion?.symbol)return;host.replaceChildren();if(latestQuote){const v=verifiedQuote(latestQuote,current.question.symbol);const strong=document.createElement('strong');strong.textContent=price(v.price);const label=document.createElement('span');label.textContent=(v.freshness==='recent'?'최근 제공사 시세':v.freshness==='delayed'?'지연 시세':'오래된 시세')+' · '+ageLabel(v.ageSeconds)+' · '+v.source;host.append(strong,label);}else{const span=document.createElement('span');span.textContent=quoteState==='failed'?'현재가 미확인 · 완료 일봉만 참고':'현재가 확인 중…';host.append(span);if(quoteState==='failed'){const b=document.createElement('button');b.type='button';b.className='eval-ghost';b.dataset.e='connectData';b.textContent='연결 확인';host.append(b);}}}
   const qTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'medium'});
@@ -100,7 +112,7 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
     answer.innerHTML='<div class="eval-error"><strong>평가할 종목을 확인해 주세요</strong><p>'+esc(message)+'</p>'+choices.map(x=>'<button class="eval-ghost" type="button" data-choice="'+esc(x)+'">'+esc(x)+'</button>').join('')+'<button class="eval-ghost" type="button" data-e="again">다시 시도</button></div>';
   }
   async function run(raw) {
-    lastQuery=raw;current=null;root.classList.add('simple-has-query');el('home').hidden=true;const id=++seq;controller?.abort();controller=new AbortController();
+    stopJournal();lastQuery=raw;current=null;root.classList.add('simple-has-query');hideHome();const id=++seq;controller?.abort();controller=new AbortController();
     quoteController?.abort();++quoteSeq;latestQuote=null;quoteQuestion=null;el('quote').hidden=true;
     const question=parseQuestion(raw,{previousSymbol});
     if(question.error){el('submit').disabled=false;answer.setAttribute('aria-busy','false');showError(question.error,question.choices);return;}
@@ -112,10 +124,11 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
       const a=await getBars(question.symbol,signal);
       const b=question.symbol===question.benchmark?a:await getBars(question.benchmark,signal);
       if(id!==seq)return;
-      current=evaluateStock(question,a,b);previousSymbol=question.symbol;el('context').hidden=false;el('context').textContent='현재 대화 종목: '+previousSymbol+' · “그럼 추매해도 돼?”라고 이어서 물어보세요.';answer.innerHTML=simpleMarkup(current);inlineQuote();if(root.getClientRects().length)answer.scrollIntoView({block:'start',behavior:'instant'});
+      current=evaluateStock(question,a,b);previousSymbol=question.symbol;prefs=readPrefs(localStorage);prefs.recent=[question.symbol,...prefs.recent.filter(x=>x!==question.symbol)].slice(0,12);putPrefs(localStorage,prefs);el('context').hidden=false;el('context').textContent='현재 대화 종목: '+previousSymbol+' · “그럼 추매해도 돼?”라고 이어서 물어보세요.';answer.innerHTML=simpleMarkup(current);syncStar();inlineQuote();if(root.getClientRects().length)answer.scrollIntoView({block:'start',behavior:'instant'});
     }catch(e){if(id===seq)showError(e.name==='TimeoutError'?'조회 시간이 초과됐어요. 잠시 후 다시 평가해 주세요.':e.message||'데이터 검증에 실패했습니다.');}
     finally{if(id===seq){answer.setAttribute('aria-busy','false');el('submit').disabled=false;}}
   }
+  input.addEventListener('input',()=>{const host=el('suggestions');host.innerHTML=suggestionMarkup(input.value);host.hidden=!host.innerHTML;});
   el('form').addEventListener('submit',e=>{e.preventDefault();run(input.value.trim());});
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!el('submit').disabled)run(input.value.trim());}});
   root.addEventListener('click',e=>{
@@ -127,9 +140,13 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
     if(b.dataset.e==='daily')openDaily?.();
     if(b.dataset.e==='connectData')openData?.();
     if(b.dataset.e==='briefRefresh')void homeBrief(el('brief'));
-    if(b.dataset.e==='track'&&current)trackCurrent(current,root);
+    if(b.dataset.e==='track'&&current){trackCurrent(current,root);refreshHome();}
+    if(b.dataset.e==='favorite'&&current){prefs=readPrefs(localStorage);const symbol=current.question.symbol,on=prefs.favorites.includes(symbol);if(!on&&prefs.favorites.length>=30){b.title='관심종목 최대 30개';return;}prefs.favorites=on?prefs.favorites.filter(x=>x!==symbol):[symbol,...prefs.favorites];if(!putPrefs(localStorage,prefs)){prefs=readPrefs(localStorage);b.title='저장 실패';}syncStar();refreshHome();}
+    if(b.dataset.e==='journalOpen')openJournal();
+    if(b.dataset.e==='journalRefresh')void refreshJournal();
     if(b.dataset.e==='share'&&current)void shareCard(current).catch(()=>{b.textContent='공유 실패 · 재시도';});
     if(b.dataset.e==='contextFetch'&&current){const host=el('evidence');b.disabled=true;void loadEvidence(current,host,controller.signal).finally(()=>{b.disabled=false;});}
-    if(b.dataset.e==='home'){root.classList.remove('simple-has-query');el('home').hidden=false;answer.hidden=true;el('quote').hidden=true;controller?.abort();quoteController?.abort();++seq;++quoteSeq;current=null;latestQuote=null;quoteQuestion=null;el('submit').disabled=false;answer.setAttribute('aria-busy','false');el('empty').hidden=false;void homeBrief(el('brief'));input.focus();}
+    if(b.dataset.e==='home'){stopJournal();resetEvaluation();root.classList.remove('simple-has-query');el('homePanel').hidden=false;el('dashboard').hidden=false;el('empty').hidden=false;el('suggestions').hidden=true;refreshHome();void homeBrief(el('brief'));window.scrollTo({top:0,behavior:'instant'});}
   });
+  return {openJournal,selectSymbol(symbol){input.value=symbol;void run(symbol);}};
 }

@@ -28,9 +28,12 @@ export function makeTracked(r,now=Date.now()){
 export function verifyTracked(p,r){
  if(!validPlan(p)||r?.question?.symbol!==p.symbol||r.source!==p.source||r.adjustment!==p.adjustment||!Array.isArray(r.candles))return {state:'unresolved',days:0};
  const candles=r.candles;
- if(!candles.length||candles[0].date>p.startDay||candles.some((b,i)=>!dateOK(b.date)||![b.open,b.high,b.low,b.close].every(pos)||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||i&&(b.date<=candles[i-1].date||Date.parse(b.date)-Date.parse(candles[i-1].date)>7*86400000)))return {state:'unresolved',days:0};
+ if(!candles.length||!candles.some(b=>b.date===p.asOf)||candles[0].date>p.startDay||candles.some((b,i)=>!dateOK(b.date)||![b.open,b.high,b.low,b.close].every(pos)||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||i&&(b.date<=candles[i-1].date||Date.parse(b.date)-Date.parse(candles[i-1].date)>7*86400000)))return {state:'unresolved',days:0};
  let entered=false;
  const rows=candles.filter(b=>b.date>p.startDay).slice(0,5);
+ const anchor=candles.findIndex(b=>b.date===p.asOf),last=rows.at(-1)?.date??p.asOf;
+ // Refuse to score across large price discontinuities (potential corporate actions).
+ for(let i=anchor+1;i<candles.length&&candles[i].date<=last;i++){const prev=candles[i-1],b=candles[i];if(b.open/prev.close<.65||b.open/prev.close>1.5||b.close/prev.close<.65||b.close/prev.close>1.5)return {state:'unresolved',days:0};}
  for(let i=0;i<rows.length;i++){
   const b=rows[i],days=i+1;
   if(!entered){
