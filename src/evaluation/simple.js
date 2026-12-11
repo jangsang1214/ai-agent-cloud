@@ -29,7 +29,7 @@ const save=a=>localStorage.setItem(KEY,JSON.stringify(a.slice(-50)));
 const id=p=>[p.symbol,p.asOf,p.startDay,p.entry,p.stop,p.target,p.source,p.adjustment].join('|');
 export function updateTracking(r){
  const records=loadPlans();let changed=false;
- for(const x of records)if(x.plan.symbol===r.question.symbol&&!['target','stopped','ambiguous','expired-open','not-triggered'].includes(x.result?.state)){x.result=verifyTracked(x.plan,r);changed=true;}
+ for(const x of records)if(x.plan.symbol===r.question.symbol&&!['target','stopped','ambiguous','expired-open','not-triggered'].includes(x.result?.state)){x.result=verifyTracked(x.plan,r);x.checkedAt=new Date().toISOString();changed=true;}
  if(changed)try{save(records);}catch{}
  return records.filter(x=>x.plan.symbol===r.question.symbol).slice(-5).reverse();
 }

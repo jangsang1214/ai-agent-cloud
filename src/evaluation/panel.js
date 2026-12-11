@@ -59,6 +59,7 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
   function stopJournal(){++journalSeq;journalController?.abort();el('journal').hidden=true;}
   function hideHome(){el('homePanel').hidden=true;el('dashboard').hidden=true;el('empty').hidden=true;el('suggestions').hidden=true;}
   function resetEvaluation(){controller?.abort();quoteController?.abort();++seq;++quoteSeq;current=null;latestQuote=null;quoteQuestion=null;el('submit').disabled=false;answer.setAttribute('aria-busy','false');answer.hidden=true;el('quote').hidden=true;}
+  function goHome(){stopJournal();resetEvaluation();root.classList.remove('simple-has-query');el('homePanel').hidden=false;el('dashboard').hidden=false;el('empty').hidden=false;el('suggestions').hidden=true;refreshHome();void homeBrief(el('brief'));window.scrollTo({top:0,behavior:'instant'});}
   function openJournal(){stopJournal();resetEvaluation();hideHome();root.classList.add('simple-has-query');el('journal').hidden=false;el('journal').innerHTML=journalMarkup(loadPlans());el('journal').scrollIntoView({block:'start'});}
   async function refreshJournal(){const b=el('journalRefresh');if(!b||b.disabled)return;const symbols=pendingSymbols(loadPlans());if(!symbols.length)return;journalController?.abort();journalController=new AbortController();const signal=journalController.signal,id=++journalSeq;const bench=new Map(),errors=[];let done=0;b.disabled=true;
     try{for(const symbol of symbols){if(signal.aborted||id!==journalSeq)return;el('journalStatus').textContent=symbol+' · '+(done+1)+'/'+symbols.length+' 검증 중';try{const q=parseQuestion(symbol);if(q.error)throw Error(q.error);const a=await getBars(symbol,signal);if(symbol===q.benchmark)bench.set(q.benchmark,a);if(!bench.has(q.benchmark))bench.set(q.benchmark,await getBars(q.benchmark,signal));if(signal.aborted||id!==journalSeq)return;updateTracking(evaluateStock(q,a,bench.get(q.benchmark)));done++;}catch(e){if(signal.aborted||id!==journalSeq)return;errors.push(symbol+' '+e.message);if(e.status===429)break;}}}finally{if(id===journalSeq&&!signal.aborted){el('journal').innerHTML=journalMarkup(loadPlans());el('journalStatus').textContent=done+'/'+symbols.length+'종목 자료 검증 완료'+(errors.length?' · 미확인 '+errors.join(', '):'');refreshHome();}}}
@@ -109,7 +110,7 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
   renderDirectory();
   function showError(message,choices=[]){
     answer.hidden=false;el('empty').hidden=true;
-    answer.innerHTML='<div class="eval-error"><strong>평가할 종목을 확인해 주세요</strong><p>'+esc(message)+'</p>'+choices.map(x=>'<button class="eval-ghost" type="button" data-choice="'+esc(x)+'">'+esc(x)+'</button>').join('')+'<button class="eval-ghost" type="button" data-e="again">다시 시도</button></div>';
+    answer.innerHTML='<div class="eval-error"><strong>분석을 완료하지 못했어요</strong><p>'+esc(message)+'</p>'+choices.map(x=>'<button class="eval-ghost" type="button" data-choice="'+esc(x)+'">'+esc(x)+'</button>').join('')+'<button class="eval-ghost" type="button" data-e="again">다시 시도</button><button class="eval-ghost" type="button" data-e="connectData">데이터 연결 확인</button></div>';
   }
   async function run(raw) {
     stopJournal();lastQuery=raw;current=null;root.classList.add('simple-has-query');hideHome();const id=++seq;controller?.abort();controller=new AbortController();
@@ -121,8 +122,7 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
     answer.innerHTML='<div class="eval-loading"><i></i><div><strong>'+esc(question.symbol)+' 실제 가격을 확인하고 있어요</strong><p>완료 일봉과 '+esc(question.benchmark)+' 기준 시장을 검증한 다음 점수를 계산합니다.</p></div></div>';
     try{
       const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(25000)]);
-      const a=await getBars(question.symbol,signal);
-      const b=question.symbol===question.benchmark?a:await getBars(question.benchmark,signal);
+      const [a,b]=question.symbol===question.benchmark?await getBars(question.symbol,signal).then(x=>[x,x]):await Promise.all([getBars(question.symbol,signal),getBars(question.benchmark,signal)]);
       if(id!==seq)return;
       current=evaluateStock(question,a,b);previousSymbol=question.symbol;prefs=readPrefs(localStorage);prefs.recent=[question.symbol,...prefs.recent.filter(x=>x!==question.symbol)].slice(0,12);putPrefs(localStorage,prefs);el('context').hidden=false;el('context').textContent='현재 대화 종목: '+previousSymbol+' · “그럼 추매해도 돼?”라고 이어서 물어보세요.';answer.innerHTML=simpleMarkup(current);syncStar();inlineQuote();if(root.getClientRects().length)answer.scrollIntoView({block:'start',behavior:'instant'});
     }catch(e){if(id===seq)showError(e.name==='TimeoutError'?'조회 시간이 초과됐어요. 잠시 후 다시 평가해 주세요.':e.message||'데이터 검증에 실패했습니다.');}
@@ -146,7 +146,7 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
     if(b.dataset.e==='journalRefresh')void refreshJournal();
     if(b.dataset.e==='share'&&current)void shareCard(current).catch(()=>{b.textContent='공유 실패 · 재시도';});
     if(b.dataset.e==='contextFetch'&&current){const host=el('evidence');b.disabled=true;void loadEvidence(current,host,controller.signal).finally(()=>{b.disabled=false;});}
-    if(b.dataset.e==='home'){stopJournal();resetEvaluation();root.classList.remove('simple-has-query');el('homePanel').hidden=false;el('dashboard').hidden=false;el('empty').hidden=false;el('suggestions').hidden=true;refreshHome();void homeBrief(el('brief'));window.scrollTo({top:0,behavior:'instant'});}
+    if(b.dataset.e==='home')goHome();
   });
-  return {openJournal,selectSymbol(symbol){input.value=symbol;void run(symbol);}};
+  return {openJournal,goHome,selectSymbol(symbol){input.value=symbol;void run(symbol);}};
 }

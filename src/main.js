@@ -719,7 +719,7 @@ const evaluation=mountEvaluation(document.querySelector('#evaluationView'),{open
   openView('research');openResearchTab('researchOverview');overview.selectSymbol(symbol,{auto:true});
 }});
 document.querySelector('[data-journal]').addEventListener('click',()=>{openView('evaluation');evaluation.openJournal();});
-document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>openView(button.dataset.view)));
+document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{openView(button.dataset.view);if(button.dataset.view==='evaluation')evaluation.goHome();}));
 document.querySelectorAll('[data-research]').forEach(button=>button.addEventListener('click',()=>openResearchTab(button.dataset.research)));
 bind();
 renderAll();

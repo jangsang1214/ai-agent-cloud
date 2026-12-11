@@ -16,7 +16,7 @@ export function trackingSummary(records){
  const count=state=>rows.filter(x=>x.result?.state===state).length;
  return {total:rows.length,targets:count('target'),stopped:count('stopped'),uncertain:count('ambiguous')+count('unresolved'),expired:count('expired-open')+count('not-triggered'),active:rows.filter(x=>!TERMINAL.has(x.result?.state)).length};
 }
-export function pendingSymbols(records,limit=4){return normalizeSymbols(records.filter(x=>validPlan(x?.plan)&&!TERMINAL.has(x.result?.state)).map(x=>x.plan.symbol),limit);}
+export function pendingSymbols(records,limit=4){return normalizeSymbols(records.filter(x=>validPlan(x?.plan)&&!TERMINAL.has(x.result?.state)).sort((a,b)=>(String(a.checkedAt||'')).localeCompare(String(b.checkedAt||''))).map(x=>x.plan.symbol),limit);}
 function ticker(s){return '<button type="button" class="desk-symbol" data-symbol="'+esc(s)+'"><b>'+esc(s)+'</b><small>'+esc(nameOf(s))+'</small><span aria-hidden="true">›</span></button>';}
 export function dashboardMarkup(p,records){
  const st=trackingSummary(records);
