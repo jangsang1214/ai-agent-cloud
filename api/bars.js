@@ -1,0 +1,24 @@
+import { dailyData } from '../server/data.js';
+import { apiErrorStatus, assertPublicBarSymbol, enforceBarRateLimit } from '../server/policy.js';
+
+export default async function handler(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    enforceBarRateLimit(req);
+    const symbol = assertPublicBarSymbol(req.query?.symbol);
+    const requestedDays = Number(req.query?.days);
+    const tradingDays = Number.isFinite(requestedDays)
+      ? Math.min(500, Math.max(60, Math.round(requestedDays)))
+      : 220;
+    const result = await dailyData(symbol, tradingDays);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.status(200).json(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    return res.status(apiErrorStatus(error)).json({ error: message });
+  }
+}
