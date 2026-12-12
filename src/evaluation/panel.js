@@ -1,8 +1,9 @@
-import {parseQuestion,evaluateStock} from './model.js';
+import {parseQuestion,evaluateStock,trackingInput} from './model.js';
 import './panel.css';
 import {catalog,categories,searchCatalog} from './catalog.js';
 import {verifiedQuote,ageLabel} from './quote.js';
-import {simpleMarkup,shareCard,trackCurrent,loadEvidence,homeBrief,loadPlans,updateTracking} from './simple.js';
+import {createBarCache} from './requestCache.js';
+import {simpleMarkup,partialMarkup,shareCard,trackCurrent,loadEvidence,homeBrief,loadPlans,updateTracking} from './simple.js';
 import {readPrefs,putPrefs,dashboardMarkup,journalMarkup,suggestionMarkup,pendingSymbols} from './desk.js';
 
 const n=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—';
@@ -18,11 +19,12 @@ function spark(prices){
   const line=points.map(([x,y])=>x.toFixed(2)+','+y.toFixed(2)).join(' ');
   return '<svg viewBox="0 0 300 72" role="img" aria-label="최근 30일 종가 흐름"><path d="M8 66 H292" stroke="currentColor" opacity=".12"/><polygon points="8,66 '+line+' 292,66" fill="currentColor" opacity=".08"/><polyline points="'+line+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
-async function getBars(symbol,signal){
+async function fetchBars(symbol,signal){
   const response=await fetch('/api/bars?'+new URLSearchParams({symbol,days:'100'}),{signal,cache:'no-store'});
   if(!response.ok)throw Object.assign(Error(response.status===429?'데이터 조회 제한에 도달했어요. 잠시 후 다시 평가해 주세요.':response.status===404?'해당 종목의 일봉을 찾지 못했어요. 티커를 확인해 주세요.':'실제 일봉을 불러오지 못했어요. 잠시 후 다시 시도하세요.'),{status:response.status});
   return response.json();
 }
+const getBars=createBarCache(fetchBars);
 export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
   root.innerHTML=`
     <div class="eval-welcome"><div class="eval-kicker"><i></i> ATLAS · INVEST SMARTER</div><h1>어떤 주식이 궁금해요?</h1><p>결론, 주요 가격, 위험까지 한 번에.</p></div>
@@ -61,8 +63,8 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
   function resetEvaluation(){controller?.abort();quoteController?.abort();++seq;++quoteSeq;current=null;latestQuote=null;quoteQuestion=null;el('submit').disabled=false;answer.setAttribute('aria-busy','false');answer.hidden=true;el('quote').hidden=true;}
   function goHome(){stopJournal();resetEvaluation();root.classList.remove('simple-has-query');el('homePanel').hidden=false;el('dashboard').hidden=false;el('empty').hidden=false;el('suggestions').hidden=true;refreshHome();void homeBrief(el('brief'));window.scrollTo({top:0,behavior:'instant'});}
   function openJournal(){stopJournal();resetEvaluation();hideHome();root.classList.add('simple-has-query');el('journal').hidden=false;el('journal').innerHTML=journalMarkup(loadPlans());el('journal').scrollIntoView({block:'start'});}
-  async function refreshJournal(){const b=el('journalRefresh');if(!b||b.disabled)return;const symbols=pendingSymbols(loadPlans());if(!symbols.length)return;journalController?.abort();journalController=new AbortController();const signal=journalController.signal,id=++journalSeq;const bench=new Map(),errors=[];let done=0;b.disabled=true;
-    try{for(const symbol of symbols){if(signal.aborted||id!==journalSeq)return;el('journalStatus').textContent=symbol+' · '+(done+1)+'/'+symbols.length+' 검증 중';try{const q=parseQuestion(symbol);if(q.error)throw Error(q.error);const a=await getBars(symbol,signal);if(symbol===q.benchmark)bench.set(q.benchmark,a);if(!bench.has(q.benchmark))bench.set(q.benchmark,await getBars(q.benchmark,signal));if(signal.aborted||id!==journalSeq)return;updateTracking(evaluateStock(q,a,bench.get(q.benchmark)));done++;}catch(e){if(signal.aborted||id!==journalSeq)return;errors.push(symbol+' '+e.message);if(e.status===429)break;}}}finally{if(id===journalSeq&&!signal.aborted){el('journal').innerHTML=journalMarkup(loadPlans());el('journalStatus').textContent=done+'/'+symbols.length+'종목 자료 검증 완료'+(errors.length?' · 미확인 '+errors.join(', '):'');refreshHome();}}}
+  async function refreshJournal(){const b=el('journalRefresh');if(!b||b.disabled)return;const symbols=pendingSymbols(loadPlans());if(!symbols.length)return;journalController?.abort();journalController=new AbortController();const signal=journalController.signal,id=++journalSeq;const errors=[];let done=0;b.disabled=true;
+    try{for(const symbol of symbols){if(signal.aborted||id!==journalSeq)return;el('journalStatus').textContent=symbol+' · '+(done+1)+'/'+symbols.length+' 검증 중';try{const q=parseQuestion(symbol);if(q.error)throw Error(q.error);const a=await getBars(symbol,signal);if(signal.aborted||id!==journalSeq)return;updateTracking(trackingInput(symbol,a));done++;}catch(e){if(signal.aborted||id!==journalSeq)return;errors.push(symbol+' '+e.message);if(e.status===429)break;}}}finally{if(id===journalSeq&&!signal.aborted){el('journal').innerHTML=journalMarkup(loadPlans());el('journalStatus').textContent=done+'/'+symbols.length+'종목 자료 검증 완료'+(errors.length?' · 미확인 '+errors.join(', '):'');refreshHome();}}}
   refreshHome();
   let catalogLimit=12,quoteQuestion=null,quoteController=null,quoteSeq=0,latestQuote=null,quoteState='idle';
   function inlineQuote(){const host=el('quoteInline');if(!host||!current||current.question.symbol!==quoteQuestion?.symbol)return;host.replaceChildren();if(latestQuote){const v=verifiedQuote(latestQuote,current.question.symbol);const strong=document.createElement('strong');strong.textContent=price(v.price);const label=document.createElement('span');label.textContent=(v.freshness==='recent'?'최근 제공사 시세':v.freshness==='delayed'?'지연 시세':'오래된 시세')+' · '+ageLabel(v.ageSeconds)+' · '+v.source;host.append(strong,label);}else{const span=document.createElement('span');span.textContent=quoteState==='failed'?'현재가 미확인 · 완료 일봉만 참고':'현재가 확인 중…';host.append(span);if(quoteState==='failed'){const b=document.createElement('button');b.type='button';b.className='eval-ghost';b.dataset.e='connectData';b.textContent='연결 확인';host.append(b);}}}
@@ -122,7 +124,9 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
     answer.innerHTML='<div class="eval-loading"><i></i><div><strong>'+esc(question.symbol)+' 실제 가격을 확인하고 있어요</strong><p>완료 일봉과 '+esc(question.benchmark)+' 기준 시장을 검증한 다음 점수를 계산합니다.</p></div></div>';
     try{
       const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(25000)]);
-      const [a,b]=question.symbol===question.benchmark?await getBars(question.symbol,signal).then(x=>[x,x]):await Promise.all([getBars(question.symbol,signal),getBars(question.benchmark,signal)]);
+      const a=await getBars(question.symbol,signal);
+      if(id!==seq)return;
+      let b;try{b=question.symbol===question.benchmark?a:await getBars(question.benchmark,signal);}catch(e){if(id===seq&&!signal.aborted){const data=trackingInput(question.symbol,a);updateTracking(data);answer.innerHTML=partialMarkup(question,data,e.message);return;}throw e;}
       if(id!==seq)return;
       current=evaluateStock(question,a,b);previousSymbol=question.symbol;prefs=readPrefs(localStorage);prefs.recent=[question.symbol,...prefs.recent.filter(x=>x!==question.symbol)].slice(0,12);putPrefs(localStorage,prefs);el('context').hidden=false;el('context').textContent='현재 대화 종목: '+previousSymbol+' · “그럼 추매해도 돼?”라고 이어서 물어보세요.';answer.innerHTML=simpleMarkup(current);syncStar();inlineQuote();if(root.getClientRects().length)answer.scrollIntoView({block:'start',behavior:'instant'});
     }catch(e){if(id===seq)showError(e.name==='TimeoutError'?'조회 시간이 초과됐어요. 잠시 후 다시 평가해 주세요.':e.message||'데이터 검증에 실패했습니다.');}

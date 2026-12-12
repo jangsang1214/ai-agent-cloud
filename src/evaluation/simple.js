@@ -36,6 +36,11 @@ export function updateTracking(r){
 function trackMarkup(rows){
  return rows.length?rows.map(x=>'<div class="simple-track-row"><div><b>'+esc(stateLabel[x.result?.state]||'진입 대기')+'</b><small>'+esc(x.plan.startDay)+' ET 저장 · '+(Number.isInteger(x.result?.days)?x.result.days:0)+'/5 거래일</small></div><span>'+price(x.plan.entry)+' → '+price(x.plan.target)+'</span></div>').join(''):'<p class="eval-small">아직 저장한 연구 계획이 없어요.</p>';
 }
+export function partialMarkup(q,data,reason){
+ const rows=data.candles,priceNow=rows.at(-1).close,change=(priceNow/rows.at(-2).close-1)*100;
+ const r={candles:rows,support:Math.min(...rows.slice(-20).map(b=>b.low)),resistance:Math.max(...rows.slice(-20).map(b=>b.high))};
+ return '<div class="simple-heading"><div><span class="simple-eyebrow">'+esc(data.asOf)+' ET · 완료 일봉</span><h2>'+esc(q.name)+' <small>'+esc(q.symbol)+'</small></h2></div></div><div class="simple-verdict"><div><strong class="simple-judgment watch">시장 비교 미완료</strong><p>'+price(priceNow)+' · '+pct(change)+'<small> · 마지막 종가</small></p></div></div><p class="simple-summary">종목 일봉은 확인됐지만 시장 기준 데이터는 확인하지 못했어요. 기술 점수와 매매 계획은 표시하지 않습니다.</p><p class="eval-small">'+esc(reason)+'</p><section class="simple-section"><h3>실제 완료 일봉</h3>'+chart(r,null)+'</section><div class="eval-actions"><button data-e="again" type="button" class="eval-ghost">다시 평가</button><button data-e="connectData" type="button" class="eval-ghost">데이터 연결 확인</button></div>';
+}
 export function simpleMarkup(r){
  const p=researchPlan(r),t=tone(r),records=updateTracking(r);
  const factors=r.factors.map(f=>'<div class="simple-factor"><b>'+esc(f.label)+'</b><span>'+f.score+'/100</span><p>'+esc(f.detail)+'</p></div>').join('');

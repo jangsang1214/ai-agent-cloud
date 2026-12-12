@@ -59,6 +59,11 @@ function verified(payload,symbol, now){
   }
   return bars.slice(-61);
 }
+// Tracking needs only validated stock candles, not a benchmark or a new score.
+export function trackingInput(symbol,payload,{now=Date.now()}={}){
+ const a=verified(payload,symbol,now);
+ return {question:{symbol},source:payload.source,adjustment:payload.adjustment,asOf:payload.asOf,candles:a.map(row=>({date:day(row),open:row.open,high:row.high,low:row.low,close:row.close}))};
+}
 const round=v=>Math.round(clamp(v));
 export function evaluateStock(question,stock,benchmark,{now=Date.now()}={}){
   const a=verified(stock,question.symbol,now),b=verified(benchmark,question.benchmark,now);

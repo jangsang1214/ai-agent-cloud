@@ -29,3 +29,10 @@ jobs:
 
       - name: Test and build
         run: npm run check
+      - name: Install browser test runner
+        run: npm install --no-save --package-lock=false playwright@1.51.1 && npx playwright install --with-deps chromium
+      - name: Mobile browser fixture smoke test
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/atlas-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node scripts/mobile-smoke.mjs

@@ -76,12 +76,12 @@ export async function dailyData(symbol,days=220){
   if(source==='market-history'){
     // Latest-100 and dated routes have distinct documented quotas. Never retry a
     // rate-limited dated request; the bounded recent result is explicitly labelled.
-    const recent=()=>cached('daily:market-history:recent:'+ticker+':'+Math.min(n,100),900000,async()=>finalize(await fetchMarketHistoryDailyBars({symbol:ticker,tradingDays:Math.min(n,100)})));
+    const recent=()=>cached('daily:market-history:recent:'+day()+':'+ticker+':'+Math.min(n,100),900000,async()=>finalize(await fetchMarketHistoryDailyBars({symbol:ticker,tradingDays:Math.min(n,100)})));
     if(n<=220)return recent();
-    try{return await cached('daily:market-history:extended:'+ticker+':'+n,900000,async()=>finalize(await fetchMarketHistoryDailyBars({symbol:ticker,tradingDays:n,extended:true,timeoutMs:6500})));}
+    try{return await cached('daily:market-history:extended:'+day()+':'+ticker+':'+n,900000,async()=>finalize(await fetchMarketHistoryDailyBars({symbol:ticker,tradingDays:n,extended:true,timeoutMs:6500})));}
     catch(e){if(e.statusCode!==429)throw e;const x=await recent();return {...x,note:x.note+' · 장기 조회 제한: 최근 일봉만 수신; 장기 예측 표본 부족 가능'};}
   }
-  return cached('daily:'+source+':'+ticker+':'+n,900000,async()=>finalize(source==='massive'?await fetchMassiveDailyBars({symbol:ticker,tradingDays:n}):await fetchYahooDailyBars({symbol:ticker,tradingDays:n,timeoutMs:3500})));
+  return cached('daily:'+source+':'+day()+':'+ticker+':'+n,900000,async()=>finalize(source==='massive'?await fetchMassiveDailyBars({symbol:ticker,tradingDays:n}):await fetchYahooDailyBars({symbol:ticker,tradingDays:n,timeoutMs:3500})));
 }
 async function cikFor(symbol){
   if(!secReady())throw fail('SEC_USER_AGENT contact not configured');
