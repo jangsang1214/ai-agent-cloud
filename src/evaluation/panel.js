@@ -124,9 +124,13 @@ export function mountEvaluation(root,{openResearch,openDaily,openData}={}){
     answer.innerHTML='<div class="eval-loading"><i></i><div><strong>'+esc(question.symbol)+' 실제 가격을 확인하고 있어요</strong><p>완료 일봉과 '+esc(question.benchmark)+' 기준 시장을 검증한 다음 점수를 계산합니다.</p></div></div>';
     try{
       const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(25000)]);
-      const a=await getBars(question.symbol,signal);
+      const [stockResult,marketResult]=question.symbol===question.benchmark?await Promise.allSettled([getBars(question.symbol,signal)]).then(x=>[x[0],x[0]]):await Promise.allSettled([getBars(question.symbol,signal),getBars(question.benchmark,signal)]);
       if(id!==seq)return;
-      let b;try{b=question.symbol===question.benchmark?a:await getBars(question.benchmark,signal);}catch(e){if(id===seq&&!signal.aborted){const data=trackingInput(question.symbol,a);updateTracking(data);answer.innerHTML=partialMarkup(question,data,e.message);return;}throw e;}
+      if(signal.aborted)throw signal.reason;
+      if(stockResult.status==='rejected')throw stockResult.reason;
+      const a=stockResult.value;
+      if(marketResult.status==='rejected'){const data=trackingInput(question.symbol,a);updateTracking(data);answer.innerHTML=partialMarkup(question,data,marketResult.reason.message);return;}
+      const b=marketResult.value;
       if(id!==seq)return;
       current=evaluateStock(question,a,b);previousSymbol=question.symbol;prefs=readPrefs(localStorage);prefs.recent=[question.symbol,...prefs.recent.filter(x=>x!==question.symbol)].slice(0,12);putPrefs(localStorage,prefs);el('context').hidden=false;el('context').textContent='현재 대화 종목: '+previousSymbol+' · “그럼 추매해도 돼?”라고 이어서 물어보세요.';answer.innerHTML=simpleMarkup(current);syncStar();inlineQuote();if(root.getClientRects().length)answer.scrollIntoView({block:'start',behavior:'instant'});
     }catch(e){if(id===seq)showError(e.name==='TimeoutError'?'조회 시간이 초과됐어요. 잠시 후 다시 평가해 주세요.':e.message||'데이터 검증에 실패했습니다.');}
