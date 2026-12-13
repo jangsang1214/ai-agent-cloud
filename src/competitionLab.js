@@ -68,15 +68,26 @@ const evidenceClaims = [
 
 const hypothesisResults = [
   { id:'H1', title:'새로운 Agent 위임위험이 존재하는가?', verdict:'PASS', tone:'good', note:'권한·의도·책임 문제가 기존 인간 결제에 추가됨' },
-  { id:'H2', title:'기존 결제보호만으로 충분하지 않은가?', verdict:'CONDITIONAL PASS', tone:'mid', note:'레거시 공백은 확인. 최신 Agent 전용 통제가 위험을 크게 줄임' },
-  { id:'H3', title:'위험을 측정하고 가격화할 수 있는가?', verdict:'PARTIAL', tone:'warn', note:'상대위험 측정은 가능. 보험수리용 frequency·severity는 아직 부족' },
-  { id:'H4', title:'보험 결합이 경제적으로 더 나은가?', verdict:'REFORMULATE', tone:'warn', note:'보험은 총손실을 줄이지 않음. 예방 후 tail risk를 이전할 때만 가치' }
+  { id:'H2', title:'기존 결제보호만으로 충분하지 않은가?', verdict:'CONDITIONAL PASS', tone:'mid', note:'레거시 공백은 확인. 최신 Agent 전용 통제가 상당 부분을 흡수함' },
+  { id:'H3', title:'잔여위험을 계량할 수 있는가?', verdict:'PARTIAL PASS', tone:'mid', note:'Visa·EComAgentBench·ACB로 상대위험과 실패유형 검증 가능. 실제 claim frequency·severity는 부족' },
+  { id:'H4', title:'보험·보증이 경제적으로 필요한가?', verdict:'CONDITIONAL', tone:'warn', note:'사고감소가 아니라 risk transfer. self-insurance·platform guarantee보다 위험조정 총비용이 낮을 때만 성립' }
+];
+
+const validationDimensions = [
+  { title:'문제 현실성', verdict:'PASS', note:'Fed·BIS·한국 금융위·실거래 pilot이 모두 문제를 현실 이슈로 취급' },
+  { title:'시장 타이밍', verdict:'PASS / EARLY', note:'실거래는 시작됐지만 고액 완전자율 거래는 아직 초기' },
+  { title:'데이터 연구가능성', verdict:'PASS', note:'EComAgentBench 662 tasks, ACB production-grounded benchmark, Crossmint 실거래 분포 활용 가능' },
+  { title:'보험요율 실증성', verdict:'OPEN', note:'실제 post-control claim frequency·severity가 없어 상업요율 주장 금지' },
+  { title:'규제 적합성', verdict:'PASS / EVOLVING', note:'K-Agent 공동실증과 지급지시업 논의로 시의성 높지만 책임규율은 형성 중' },
+  { title:'원안 창의성', verdict:'FAIL', note:'Harbor×Crossmint와 SUERF가 이미 보험/보증·mandate·operator 책임 구조 제시' },
+  { title:'정량 피벗 차별성', verdict:'OPEN BUT VIABLE', note:'K-Agent 기반 residual-risk score와 동적 financial-cover 산정은 공개된 동일모형을 확인하지 못함' },
+  { title:'DB 공모전 적합성', verdict:'CONDITIONAL PASS', note:'개념제안만으로는 약함. 실증모형+정책/상품 설계까지 완성해야 상위권 형식에 부합' }
 ];
 
 const strategicVerdict = {
-  status:'PIVOT REQUIRED',
-  title:'범용 소비자 AgentSure는 그대로 제출하지 않는다.',
-  body:'가장 강한 생존 후보는 “통제 이후 B2B Agent 실행의 잔여손실을 대상으로 한 권한기반 보증/보험”이다. 실제 손실데이터가 확보되기 전에는 보험료를 사실처럼 제시하지 않는다.'
+  status:'PIVOT — VALIDATION COMPLETE',
+  title:'보험 아이디어가 아니라 “K-Agent 잔여위험 계량 + 동적 보증한도”를 연구한다.',
+  body:'현재 가장 강한 생존 후보는 한국 K-Agent 결제환경에서 사전통제 이후 남는 Agent 위임위험을 정량화하고, AI operator가 보유해야 할 보험·보증 한도를 거래위험과 exposure에 따라 동적으로 산정하는 모형이다. 보험료·사고율은 실제 claim data가 없으므로 검증값과 가정을 엄격히 분리한다.'
 };
 
 const projects = [
