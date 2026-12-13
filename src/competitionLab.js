@@ -6,11 +6,11 @@ const defaultState = {
   project: 'AgentSure',
   overview: {
     problem: 92,
-    evidence: 84,
-    novelty: 96,
-    riskModel: 73,
-    insurance: 67,
-    feasibility: 82
+    evidence: 90,
+    novelty: 68,
+    riskModel: 66,
+    insurance: 55,
+    feasibility: 70
   },
   amrs: {
     permissionScope: 58,
@@ -36,16 +36,17 @@ const defaultState = {
   },
   judge: {
     problem: 92,
-    novelty: 96,
-    financial: 78,
-    empirical: 73,
-    insurance: 67,
-    feasibility: 82,
-    differentiation: 94
+    novelty: 68,
+    financial: 70,
+    empirical: 52,
+    insurance: 55,
+    feasibility: 72,
+    differentiation: 68
   },
   redTeam: [
     { id: 'chargeback', title: '기존 Chargeback이면 충분한 것 아닌가?', severity: 'CRITICAL', defense: 78, missing: '레거시 chargeback의 공백은 확인했지만 최신 Agentic Disputes까지 포함한 잔여손실을 더 입증해야 함' },
-    { id: 'agenticControls', title: 'Visa·Mastercard가 Mandate를 직접 검증하면 보험이 남는가?', severity: 'CRITICAL', defense: 44, missing: 'VIC·Agent Pay 적용 후에도 남는 semantic intent 오류·control failure·cross-rail 손실의 빈도와 책임구조' },
+    { id: 'agenticControls', title: 'Visa·Mastercard가 Mandate를 직접 검증하면 보험이 남는가?', severity: 'CRITICAL', defense: 58, missing: '의도불일치 자체는 남지만 post-control 실제 손실 빈도·심도는 아직 없음' },
+    { id: 'competitor', title: 'Harbor·Crossmint가 이미 AI의 잘못된 구매를 보험화했는데 차별점이 있는가?', severity: 'CRITICAL', defense: 30, missing: '범용 Agent 보험이 아닌 한국 B2B 권한기반 보증·동적요율·K-Agent 연계로 연구 차별화 필요' },
     { id: 'platform', title: 'AI 플랫폼이 배상하면 별도 보험이 필요 없는 것 아닌가?', severity: 'HIGH', defense: 61, missing: 'AI Agent Provider의 계약상 책임·면책·구상 구조와 보험 피보험이익 정의' },
     { id: 'frequency', title: '잔여사고율이 너무 낮아 보험시장이 형성되지 않는 것 아닌가?', severity: 'HIGH', defense: 48, missing: 'Agentic control 적용 후 residual frequency·severity proxy와 최소 경제성 임계치' },
     { id: 'moral', title: '사용자의 도덕적 해이가 커지지 않는가?', severity: 'MEDIUM', defense: 72, missing: '자기부담금·권한로그·고의행위 면책 구조 정교화' }
@@ -367,12 +368,12 @@ function simpleOverall(state){
   return Math.round((o.problem+o.evidence+o.novelty+o.riskModel+o.insurance+o.feasibility)/6);
 }
 
-function simpleVerdict(state){
-  const score=simpleOverall(state);
-  const critical=Math.min(...state.redTeam.map(x=>x.defense));
-  if(score>=82 && critical>=65) return {label:'계속 진행',tone:'good',copy:'주제 경쟁력은 충분해요. 약한 근거만 보강하면 됩니다.'};
-  if(score>=74) return {label:'보강 후 진행',tone:'warn',copy:'주제는 괜찮지만 지금 제출하면 약점이 보여요.'};
-  return {label:'다시 검토',tone:'bad',copy:'지금은 아이디어보다 핵심 근거를 먼저 다시 봐야 합니다.'};
+function simpleVerdict(){
+  return {
+    label:'피벗 후 진행',
+    tone:'warn',
+    copy:'범용 “AI가 잘못 사면 보상” 보험은 이미 시장에 등장했습니다. 통제 이후 B2B 잔여위험을 대상으로 한 권한기반 보증·보험으로 좁혀야 합니다.'
+  };
 }
 
 function topWeaknesses(state){
@@ -386,27 +387,22 @@ function topWeaknesses(state){
 }
 
 function renderSimpleHome(root,state,navigate){
-  const score=simpleOverall(state);
   const verdict=simpleVerdict(state);
-  const weak=topWeaknesses(state);
   root.innerHTML=
     '<div class="simple-home">'+
       '<section class="simple-status-card '+verdict.tone+'">'+
-        '<div class="simple-status-top"><span>AgentSure</span><span>DB 2027</span></div>'+
-        '<p class="simple-label">이 아이디어 계속할까?</p>'+
+        '<div class="simple-status-top"><span>AgentSure</span><span>H1 → H4 검증 완료</span></div>'+
+        '<p class="simple-label">지금 결론</p>'+
         '<div class="simple-verdict">'+verdict.label+'</div>'+
         '<p class="simple-verdict-copy">'+verdict.copy+'</p>'+
-        '<div class="simple-score-line"><strong>'+score+'</strong><span>/100 준비도</span></div>'+
-        '<button class="simple-primary" data-go-validate>검증 시작하기</button>'+
+        '<button class="simple-primary" data-go-validate>검증 근거 보기</button>'+
       '</section>'+
-      '<section class="simple-section"><div class="simple-section-title"><span>지금 좋은 점</span><small>2개만 보면 돼요</small></div>'+
-        '<div class="simple-good-grid">'+
-          '<div><span>✨</span><strong>주제가 새로움</strong><small>참신성 '+state.overview.novelty+'/100</small></div>'+
-          '<div><span>🎯</span><strong>문제가 명확함</strong><small>문제 중요성 '+state.overview.problem+'/100</small></div>'+
-        '</div>'+
+      '<section class="simple-section"><div class="simple-section-title"><span>가설 검증</span><small>결론보다 이유가 중요</small></div>'+
+        '<div class="simple-task-list">'+hypothesisResults.map(h=>'<div class="simple-task static"><span class="simple-task-num">'+h.id+'</span><div><strong>'+h.title+'</strong><small>'+h.note+'</small></div><span class="comp-badge '+h.tone+'">'+h.verdict+'</span></div>').join('')+'</div>'+
       '</section>'+
-      '<section class="simple-section"><div class="simple-section-title"><span>지금 막힌 것</span><small>이 3개만 해결</small></div>'+
-        '<div class="simple-task-list">'+weak.map((w,i)=>'<button class="simple-task" data-go-validate><span class="simple-task-num">'+(i+1)+'</span><div><strong>'+w.label+'</strong><small>'+w.why+'</small></div><b>›</b></button>').join('')+'</div>'+
+      '<section class="simple-section"><div class="simple-section-title"><span>이번 레드팀에서 뒤집힌 것</span></div>'+
+        '<div class="simple-final-message"><strong>보험은 손실을 없애지 않는다.</strong><p>예방통제가 사고를 줄이고, 보험은 그 뒤에 남은 손실을 다른 위험집단과 나눠 부담합니다. 그래서 H4는 “손실 감소”가 아니라 “위험 이전의 경제성”으로 다시 정의했습니다.</p></div>'+
+        '<div class="simple-final-message"><strong>세계 최초 아이디어도 아니다.</strong><p>Harbor·Crossmint가 이미 agent bad purchase 보험을 발표했습니다. 이제 창의성은 보험의 존재 자체가 아니라 <b>어떤 잔여위험을 어떻게 측정하고 한국 금융구조에 맞게 설계하느냐</b>에서 만들어야 합니다.</p></div>'+
       '</section>'+
     '</div>';
   root.querySelectorAll('[data-go-validate]').forEach(b=>b.addEventListener('click',()=>navigate('validate')));
@@ -445,7 +441,7 @@ function renderSimpleValidation(root,state,navigate,step=0){
 
   if(step===2){
     const rows=simulationRows(state);
-    const base=rows[0], protectedRow=rows[4];
+    const base=rows[0], protectedRow=rows[rows.length-1];
     body='<div class="simple-input-pair">'+
       '<label>거래 몇 건으로 볼까?<input type="number" value="'+state.simulation.transactions+'" min="1000" step="1000" data-simple-sim="transactions"></label>'+
       '<label>사고율을 몇 %로 볼까?<input type="number" value="'+state.simulation.incidentRatePct+'" min="0" step="0.1" data-simple-sim="incidentRatePct"></label>'+
@@ -461,7 +457,7 @@ function renderSimpleValidation(root,state,navigate,step=0){
       '<label>한 번 사고 나면 평균 얼마?<input type="number" value="'+state.insurance.severity+'" min="0" step="1000" data-simple-ins="severity"><small>원</small></label>'+
       '</div>'+
       '<div class="simple-insurance-answer"><span>예상 보험료 구조</span><strong>약 ₩'+n(m.premium)+'</strong><small>현재 가정 기준 · 실제 상품 요율 아님</small></div>'+
-      '<div class="simple-tip">여기서 중요한 건 정확한 가격보다 <strong>보험이 경제적으로 성립하는 구조인지</strong> 확인하는 거예요.</div>';
+      '<div class="simple-tip"><strong>보험을 붙여도 Gross Expected Loss는 ₩'+n(m.expectedGross)+' 그대로</strong>입니다. 보험은 예상 지급액 ₩'+n(m.expectedPayout)+'을 이전하는 대신 loading 비용 약 ₩'+n(m.loadingCost)+'이 듭니다. 이 비용보다 자본·변동성·회복 측면의 가치가 커야 H4가 성립합니다.</div>';
   }
 
   root.innerHTML=
