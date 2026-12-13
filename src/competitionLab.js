@@ -53,13 +53,30 @@ const defaultState = {
 };
 
 const evidenceClaims = [
-  { claim: 'Agent-delegated 결제는 인간이 직접 결제하는 방식보다 의도불일치·권한확인·책임소재 위험을 추가한다.', source: 'Federal Reserve 2026-09 / BIS 2026-11', score: 84, status: 'H1 통과' },
-  { claim: '레거시 fraud·chargeback 규칙은 사용자가 권한을 준 뒤 그 범위를 넘긴 거래를 항상 비인가 거래로 보호하지 않는다.', source: 'CFPB Reg E·Reg Z / Visa·Mastercard dispute rules', score: 92, status: 'H2-A 통과' },
-  { claim: '반대로 최신 Visa VIC·Mastercard Agent Pay는 사용자 의도·권한·한도를 결제 흐름에서 직접 검증하고 분쟁증거까지 만든다.', source: 'Visa VIC / Mastercard Verifiable Intent 2026', score: 95, status: '핵심 반박 확인' },
-  { claim: '한국 금융당국도 인간 행위 중심 전자금융·소비자보호 체계가 AI 추천·실행을 포괄하는 데 한계가 있다고 보고 권한·책임 규율체계를 추진 중이다.', source: '금융위원회 2026-12-01', score: 96, status: '국내 근거 확인' },
-  { claim: '최신 Agent 전용 통제까지 적용한 뒤에도 보험으로 이전할 만큼 독립적이고 중요한 잔여위험이 남는다.', source: '실제 residual-loss / liability mapping 필요', score: 58, status: 'H2-B 미검증' },
-  { claim: '그 잔여위험이 독립 보험상품을 만들 만큼 빈번하고 큰 손실을 발생시킨다.', source: 'frequency / severity 데이터 필요', score: 25, status: 'H3 미검증' }
+  { claim: 'Agent-delegated 결제는 인간 직접결제보다 의도불일치·권한확인·책임소재라는 추가 위험을 만든다.', source: 'Federal Reserve / BIS 2026', score: 94, status: 'H1 PASS' },
+  { claim: '레거시 fraud·chargeback은 권한을 부여한 뒤 그 범위를 벗어난 거래를 항상 비인가거래로 보호하지 않는다.', source: 'CFPB / card dispute frameworks', score: 92, status: 'H2-A PASS' },
+  { claim: 'Visa VIC·Mastercard Agent Pay는 identity·intent·mandate·control·dispute evidence를 결제 흐름 안에서 직접 처리한다.', source: 'Visa VIC / Mastercard Verifiable Intent', score: 96, status: 'H2 핵심 반박' },
+  { claim: '통제를 통과해도 실제 사용자 의도와 어긋나는 실행은 가능하다.', source: 'BIS 2026 / Visa Agentic Commerce Benchmark', score: 91, status: 'H2-B 논리적 잔여위험' },
+  { claim: 'Agent 거래 위험은 상대적으로 구분·측정할 수 있다. Visa benchmark에서 모델별 성능 차이와 의도 파악 차이가 관측됐다.', source: 'Visa Agentic Commerce Benchmark 2026', score: 93, status: 'H3-A PASS' },
+  { claim: '보험요율에 필요한 실제 post-control 사고빈도·손해액 분포는 아직 공개 데이터로 신뢰성 있게 보정할 수 없다.', source: 'Fed/IMF early-stage assessment / Allianz / KIRI', score: 90, status: 'H3-B NOT PROVEN' },
+  { claim: '보험은 사고 자체를 줄이는 수단이 아니라 남은 손실을 pooling·risk transfer하는 수단이다.', source: 'OECD insurance pooling framework 2026', score: 95, status: 'H4 정의 수정' },
+  { claim: 'AI performance risk 자체는 보험화 가능하지만 정확한 trigger와 과거 성능 데이터가 필요하다.', source: 'Munich Re aiSure', score: 93, status: 'H4 가능성 확인' },
+  { claim: 'Harbor·Crossmint는 이미 AI agent의 wrong purchase를 보장하는 보험을 발표했다.', source: 'Harbor × Crossmint 2026-10', score: 98, status: '실용성 검증 / 창의성 위협' },
+  { claim: '현재 실제 시장은 소비자 결제의 인간 재확인 비중이 높고, Visa B2B pilot도 이미 승인된 invoice 실행 중심이다.', source: 'Crossmint 2026-12 / Visa B2B pilot 2026-10', score: 94, status: '현재시장 제약' }
 ];
+
+const hypothesisResults = [
+  { id:'H1', title:'새로운 Agent 위임위험이 존재하는가?', verdict:'PASS', tone:'good', note:'권한·의도·책임 문제가 기존 인간 결제에 추가됨' },
+  { id:'H2', title:'기존 결제보호만으로 충분하지 않은가?', verdict:'CONDITIONAL PASS', tone:'mid', note:'레거시 공백은 확인. 최신 Agent 전용 통제가 위험을 크게 줄임' },
+  { id:'H3', title:'위험을 측정하고 가격화할 수 있는가?', verdict:'PARTIAL', tone:'warn', note:'상대위험 측정은 가능. 보험수리용 frequency·severity는 아직 부족' },
+  { id:'H4', title:'보험 결합이 경제적으로 더 나은가?', verdict:'REFORMULATE', tone:'warn', note:'보험은 총손실을 줄이지 않음. 예방 후 tail risk를 이전할 때만 가치' }
+];
+
+const strategicVerdict = {
+  status:'PIVOT REQUIRED',
+  title:'범용 소비자 AgentSure는 그대로 제출하지 않는다.',
+  body:'가장 강한 생존 후보는 “통제 이후 B2B Agent 실행의 잔여손실을 대상으로 한 권한기반 보증/보험”이다. 실제 손실데이터가 확보되기 전에는 보험료를 사실처럼 제시하지 않는다.'
+};
 
 const projects = [
   { name: 'AgentSure', problem: 92, novelty: 96, finance: 88, data: 72, feasibility: 82, overlap: 96 },
@@ -143,9 +160,8 @@ function simulationRows(state){
   const scenarios = [
     ['통제 없음',0],
     ['단순 결제한도',0.16],
-    ['AMRS',0.42],
-    ['AMRS + Human Verification',0.58],
-    ['AMRS + AgentSure',0.72]
+    ['Mandate 기반 통제',0.42],
+    ['Mandate + Human Verification',0.58]
   ];
   return scenarios.map(([name,reduction])=>{
     const incidents = tx * rate * (1 - reduction * 0.55);
@@ -165,12 +181,19 @@ function insuranceMetrics(state){
   const i = state.insurance;
   const freq = Math.max(0, Number(i.frequencyPct))/100;
   const sev = Math.max(0, Number(i.severity));
-  const expected = freq * sev;
-  const premium = expected * (1 + Number(i.riskLoadPct)/100 + Number(i.expensePct)/100);
-  const lossRatio = premium > 0 ? expected / premium * 100 : 0;
+  const deductible = Math.max(0, Number(i.deductible));
+  const coverage = Math.max(0, Number(i.coverage));
+  const expectedGross = freq * sev;
+  const coveredPerClaim = Math.min(Math.max(sev - deductible, 0), coverage);
+  const expectedPayout = freq * coveredPerClaim;
+  const premium = expectedPayout * (1 + Number(i.riskLoadPct)/100 + Number(i.expensePct)/100);
+  const expectedRetained = Math.max(0, expectedGross - expectedPayout);
+  const expectedTotalCost = expectedRetained + premium;
+  const loadingCost = Math.max(0, expectedTotalCost - expectedGross);
+  const lossRatio = premium > 0 ? expectedPayout / premium * 100 : 0;
   const score = amrsScore(state);
   const tier = score < 30 ? 'A' : score < 50 ? 'B' : score < 70 ? 'C' : score < 85 ? 'D' : 'E';
-  return { expected, premium, lossRatio, tier };
+  return { expectedGross, expectedPayout, premium, expectedRetained, expectedTotalCost, loadingCost, lossRatio, tier };
 }
 
 function judgeScore(state){
@@ -282,12 +305,12 @@ function renderInsurance(root,state){
       '<label>자기부담금 (원)<input type="number" min="0" step="1000" value="'+i.deductible+'" data-ins="deductible"></label>'+
     '</div>'+
     '<div class="comp-metric-grid">'+
-      '<div><span>Expected Loss / exposure</span><strong>₩'+n(m.expected)+'</strong></div>'+
+      '<div><span>Gross Expected Loss</span><strong>₩'+n(m.expectedGross)+'</strong></div>'+
+      '<div><span>Expected Insurance Payout</span><strong>₩'+n(m.expectedPayout)+'</strong></div>'+
       '<div><span>Indicative Premium</span><strong>₩'+n(m.premium)+'</strong></div>'+
-      '<div><span>Expected Loss Ratio</span><strong>'+n(m.lossRatio,1)+'%</strong></div>'+
-      '<div><span>Coverage / Deductible</span><strong>₩'+n(i.coverage)+' / ₩'+n(i.deductible)+'</strong></div>'+
+      '<div><span>Risk-transfer Loading Cost</span><strong>₩'+n(m.loadingCost)+'</strong></div>'+
     '</div>'+
-    '<div class="comp-note">보험료는 연구용 indicative value입니다. 실제 요율은 credibility, exposure unit, expense structure, capital load, adverse selection을 추가해야 합니다.</div>';
+    '<div class="comp-note"><strong>H4 교정:</strong> 보험은 총 사고손실을 줄이지 않습니다. 예방통제 이후의 손실 중 일부를 보험자에게 이전하고 변동성을 낮추는 역할입니다. 따라서 보험의 경제성은 premium loading보다 pooling·자본절감·유동성·회복가치가 큰지 비교해야 합니다. 현재 값은 연구용 가정이며 실제 요율이 아닙니다.</div>';
   root.querySelectorAll('[data-ins]').forEach(input=>input.addEventListener('input',()=>{
     state.insurance[input.dataset.ins]=Number(input.value);
     saveState(state); renderInsurance(root,state);
