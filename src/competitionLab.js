@@ -338,7 +338,7 @@ function renderJudge(root,state){
   const j=state.judge, score=judgeScore(state);
   const weakest=Object.entries(j).sort((a,b)=>a[1]-b[1])[0];
   const names={problem:'문제 중요성',novelty:'참신성',financial:'금융적 타당성',empirical:'실증 수준',insurance:'보험상품 타당성',feasibility:'실현가능성',differentiation:'차별성'};
-  const tier=score>=90?'대상 경쟁력':score>=84?'최우수상 경쟁권':score>=76?'입상 경쟁권':'보강 필요';
+  const tier=score>=85?'제출 준비도 높음':score>=70?'핵심 보강 필요':score>=55?'피벗·실증 필요':'주제 재설계 필요';
   root.innerHTML =
     '<div class="comp-section-head"><div><p class="eyebrow">Judge Agent</p><h2>DB 공모전 심사 시뮬레이션</h2><p>역대 상위권 패턴을 반영한 내부 평가 프레임입니다. 공식 심사기준을 대체하지 않습니다.</p></div>'+
     '<div class="comp-judge-score"><span>OVERALL</span><strong>'+n(score,1)+'</strong><small>'+tier+'</small></div></div>'+
@@ -378,10 +378,11 @@ function simpleVerdict(){
 
 function topWeaknesses(state){
   const items=[
-    {label:'보험이 꼭 필요한 이유',score:state.redTeam.find(x=>x.id==='chargeback')?.defense ?? 0,why:'기존 카드 보상과 무엇이 다른지 더 증명해야 해요.'},
-    {label:'실제 사고 데이터',score:state.redTeam.find(x=>x.id==='frequency')?.defense ?? 0,why:'사고가 얼마나 자주·크게 나는지 근거가 필요해요.'},
-    {label:'보험상품 완성도',score:state.judge.insurance,why:'보장범위·면책·보험료 논리를 더 정교하게 만들면 돼요.'},
-    {label:'실증 수준',score:state.judge.empirical,why:'시뮬레이션을 실제 데이터와 연결해야 해요.'}
+    {label:'차별화',score:state.redTeam.find(x=>x.id==='competitor')?.defense ?? 0,why:'Harbor·Crossmint와 다른 연구·상품 구조를 명확히 해야 해요.'},
+    {label:'실제 잔여사고 데이터',score:state.redTeam.find(x=>x.id==='frequency')?.defense ?? 0,why:'통제 이후 사고가 얼마나 자주·크게 나는지 아직 모릅니다.'},
+    {label:'최신 Agent 통제 이후 보험 필요성',score:state.redTeam.find(x=>x.id==='agenticControls')?.defense ?? 0,why:'Visa·Mastercard 통제 후 남는 손실만 보험 대상으로 좁혀야 해요.'},
+    {label:'보험상품 완성도',score:state.judge.insurance,why:'보장범위·면책·보험료가 아니라 먼저 피보험이익과 책임주체를 확정해야 해요.'},
+    {label:'실증 수준',score:state.judge.empirical,why:'benchmark와 실제 loss data를 구분해야 해요.'}
   ];
   return items.sort((a,b)=>a.score-b.score).slice(0,3);
 }
@@ -496,17 +497,17 @@ function renderSimpleResult(root,state,navigate){
   const score=judgeScore(state);
   const verdict=simpleVerdict(state);
   const weak=topWeaknesses(state);
-  const tier=score>=90?'대상권':score>=84?'최우수상권':score>=76?'입상권':'보강 필요';
+  const readiness=score>=85?'제출 준비도 높음':score>=70?'핵심 보강 필요':score>=55?'피벗·실증 필요':'주제 재설계 필요';
   root.innerHTML=
     '<div class="simple-result">'+
-      '<section class="simple-result-hero '+verdict.tone+'"><span>현재 공모전 준비도</span><strong>'+n(score,1)+'</strong><h2>'+tier+'</h2><p>지금 기준으로 가장 먼저 고칠 부분까지 정리했어요.</p></section>'+
-      '<section class="simple-section"><div class="simple-section-title"><span>지금 할 일</span><small>위에서부터 하면 됩니다</small></div>'+
+      '<section class="simple-result-hero '+verdict.tone+'"><span>내부 Submission Readiness</span><strong>'+n(score,1)+'</strong><h2>'+readiness+'</h2><p>수상확률이 아니라 현재 연구 완성도를 보는 내부 지표입니다.</p></section>'+
+      '<section class="simple-section"><div class="simple-section-title"><span>다음 필수 작업</span><small>점수가 아니라 반증을 없애야 합니다</small></div>'+
         '<div class="simple-task-list">'+weak.map((w,i)=>'<div class="simple-task static"><span class="simple-task-num">'+(i+1)+'</span><div><strong>'+w.label+'</strong><small>'+w.why+'</small></div><span class="simple-mini-score">'+w.score+'</span></div>').join('')+'</div>'+
       '</section>'+
-      '<section class="simple-section"><div class="simple-section-title"><span>한 줄 결론</span></div>'+
-        '<div class="simple-final-message"><strong>'+verdict.label+'</strong><p>'+verdict.copy+'</p></div>'+
+      '<section class="simple-section"><div class="simple-section-title"><span>현재 전략 결론</span></div>'+
+        '<div class="simple-final-message"><strong>'+strategicVerdict.status+' · '+strategicVerdict.title+'</strong><p>'+strategicVerdict.body+'</p></div>'+
       '</section>'+
-      '<button class="simple-primary" data-recheck>다시 검증하기</button>'+
+      '<button class="simple-primary" data-recheck>검증 근거 다시 보기</button>'+
       '<button class="simple-text-btn" data-advanced>상세 분석 보기</button>'+
     '</div>';
   root.querySelector('[data-recheck]').addEventListener('click',()=>navigate('validate'));
