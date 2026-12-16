@@ -2,6 +2,15 @@
   "schema": "atlas-daily-picks-v1",
   "reports": [
     {
+      "session": "2026-12-16",
+      "generatedAt": "2026-12-16T11:27:57Z",
+      "status": "unavailable",
+      "coverage": "공개 장전 상승·하락·거래량 순위 및 일봉과 시장 보도 일부 조회. 전체 종목 수 및 분봉·체결 기반 진입 구조 미확인.",
+      "scanned": null,
+      "summary": "반도체 반등 후보를 검토했으나 실제 장중 진입 구조와 손익비를 검증할 자료가 부족합니다. 실행 가능한 후보를 게시하지 않습니다.",
+      "candidates": []
+    },
+    {
       "session": "2026-12-15",
       "generatedAt": "2026-12-15T11:33:18.745Z",
       "status": "unavailable",
