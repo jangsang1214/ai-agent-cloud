@@ -2,6 +2,68 @@
   "schema": "atlas-daily-picks-v1",
   "reports": [
     {
+      "session": "2026-12-17",
+      "generatedAt": "2026-12-17T09:06:04.469Z",
+      "status": "watch",
+      "coverage": "AVGO·NVDA·MU·QBTS·IONQ·QLD·QQQ·SPY 8종목의 12/16까지 50거래일 일봉과 주요 기업 발표 대조. 12/17 04:03 ET QQQ 장전 시세만 추가 확인. 지연 여부 미확인. 시장 전체 순위 아님.",
+      "scanned": 8,
+      "summary": "실적 발표를 앞둔 마이크론과 반도체 동종주를 관찰합니다. 점수 순서는 추세·구조 25, 거래량·유동성 25, 촉매 20, 시장·섹터 15, 손익비·리스크 15입니다. 일봉은 추세와 거래량에만 부분 반영했습니다. 장전 분봉·호가·체결이 없어 손익비는 미평가로 0점 처리했습니다. 진입 조건을 검증한 종목은 없습니다.",
+      "candidates": [
+        {
+          "symbol": "MU",
+          "score": 49,
+          "stance": "watch",
+          "thesis": "애플과의 미국산 메모리 협력 확대 발표에 이어 오늘 실적 발표가 예정돼 있습니다. · 항목별 15 / 9 / 17 / 8 / 0",
+          "risk": "협력 기대가 먼저 반영됐을 수 있고 실적 발표 전후 가격 변동이 큽니다.",
+          "trigger": "발표 후 매출 전망을 확인하고 첫 돌파 이후에도 거래량과 지지가 유지되는지 봅니다.",
+          "sources": [
+            {
+              "title": "마이크론·애플 협력 발표",
+              "url": "https://investors.micron.com/news/press-release/2026/Micron-and-Apple-Expand-Partnership-with-American-made-Memory/default.aspx"
+            },
+            {
+              "title": "마이크론 실적 일정",
+              "url": "https://investors.micron.com/overview/"
+            }
+          ],
+          "levels": null,
+          "verification": null
+        },
+        {
+          "symbol": "AVGO",
+          "score": 46,
+          "stance": "watch",
+          "thesis": "12월 9일 발표한 분기 매출 성장에 이어 반도체 업종 수요가 이어지는지 관찰합니다. · 항목별 16 / 10 / 12 / 8 / 0",
+          "risk": "발표 후 일주일이 지나 새 매수세가 붙는지 확인이 필요합니다.",
+          "trigger": "전일 고점을 넘긴 뒤 재시험에서 지지와 동시간대 거래량 증가를 확인합니다.",
+          "sources": [
+            {
+              "title": "브로드컴 분기 실적 SEC 공시",
+              "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm"
+            }
+          ],
+          "levels": null,
+          "verification": null
+        },
+        {
+          "symbol": "NVDA",
+          "score": 27,
+          "stance": "watch",
+          "thesis": "지난 분기 매출 성장세를 배경으로 반도체 업종 반등이 이어지는지 봅니다. · 항목별 7 / 6 / 6 / 8 / 0",
+          "risk": "11월 실적은 오늘의 신규 재료로 보기 어렵습니다.",
+          "trigger": "개장 후 QQQ 대비 강세와 VWAP 회복이 동시에 나타나는지 확인합니다.",
+          "sources": [
+            {
+              "title": "엔비디아 2027 회계연도 3분기 실적",
+              "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/"
+            }
+          ],
+          "levels": null,
+          "verification": null
+        }
+      ]
+    },
+    {
       "session": "2026-12-16",
       "generatedAt": "2026-12-16T11:27:57Z",
       "status": "unavailable",
