@@ -2,6 +2,32 @@
   "schema": "atlas-daily-picks-v1",
   "reports": [
     {
+      "session": "2026-12-18",
+      "generatedAt": "2026-12-18T13:26:46.077Z",
+      "status": "watch",
+      "coverage": "공개 장전 상승·하락·거래량 목록과 소비재 기업 공시 일부 조회. 전체 종목 수와 동시간대 거래량, 분봉 및 호가 미확인.",
+      "scanned": null,
+      "summary": "다든의 신규 분기 실적과 장전 가격 반응을 관찰합니다. 실제 진입 구조와 손익비는 확인되지 않았습니다.",
+      "candidates": [
+        {
+          "symbol": "DRI",
+          "score": 15,
+          "stance": "watch",
+          "thesis": "신규 분기 공시에서 매출 성장과 자사주 매입을 확인했습니다. 촉매 15점, 나머지 항목 미검증으로 미부여.",
+          "risk": "실적 설명회와 장전 변동성 위험이 남아 있습니다.",
+          "trigger": "설명회 이후 거래량 및 가격 구조를 확인합니다.",
+          "sources": [
+            {
+              "title": "다든 분기 실적 SEC 공시",
+              "url": "https://www.sec.gov/Archives/edgar/data/940944/000094094426000079/exhibit991-q2fy27.htm"
+            }
+          ],
+          "levels": null,
+          "verification": null
+        }
+      ]
+    },
+    {
       "session": "2026-12-17",
       "generatedAt": "2026-12-17T14:28:03.624Z",
       "status": "watch",
