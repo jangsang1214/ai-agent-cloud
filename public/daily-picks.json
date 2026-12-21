@@ -2,6 +2,32 @@
   "schema": "atlas-daily-picks-v1",
   "reports": [
     {
+      "session": "2026-12-21",
+      "generatedAt": "2026-12-21T11:34:52Z",
+      "status": "watch",
+      "coverage": "공개 장전 상승·하락·거래량 목록과 SEC 공시 일부 검토. 전체 종목 수, 분봉 및 호가 미확인.",
+      "scanned": null,
+      "summary": "델타항공의 주요 주주 지분 확대 공시를 관찰합니다. 당일 진입 구조와 손익비는 검증되지 않았습니다.",
+      "candidates": [
+        {
+          "symbol": "DAL",
+          "score": 15,
+          "stance": "watch",
+          "thesis": "주요 주주의 지분 확대가 SEC 공시로 확인됩니다. 촉매 15점, 나머지 항목 미검증으로 미부여.",
+          "risk": "과거 매입 공시는 당일 추가 매수나 주가 상승을 보장하지 않습니다.",
+          "trigger": "장전 거래량과 지지 구조 및 손익비 확인.",
+          "sources": [
+            {
+              "title": "SEC Form 4",
+              "url": "https://www.sec.gov/Archives/edgar/data/27904/000119312526503585/xslF345X06/ownership.xml"
+            }
+          ],
+          "levels": null,
+          "verification": null
+        }
+      ]
+    },
+    {
       "session": "2026-12-18",
       "generatedAt": "2026-12-18T13:26:46.077Z",
       "status": "watch",
