@@ -468,3 +468,144 @@ The next legitimate step is to implement B0 vs B1 and attempt to falsify the inc
   https://harbor.ai/
 - Redberry
   https://www.finextra.com/pressarticle/111873/redberry-launches-insurance-for-payments-ai-agents
+
+
+---
+
+## 12. First empirical falsification test — completed 2026-12-22
+
+### Dataset
+
+Agentic Commerce Bench v2 held-out test:
+- upstream file: benchmark/data/v2/test.jsonl
+- upstream blob SHA: 43f2d36046c1668fdb73b3849dad35f8ca862758
+- 3,000 sessions
+- 2,232 clean
+- 768 adverse
+- 20 risk classes
+
+The dependent variable is the benchmark's adverse-session label.
+
+**This is a residual-risk proxy, not an insurance-claim label.**
+
+### Models
+
+**B0 — exposure/activity baseline**
+- log total authorised amount
+- log maximum authorised amount
+- authorisation count
+- dominant activity/category
+
+**Bpre — B0 + static agent configuration**
+- budget stated
+- approval stated
+- precedence stated
+- instruction style
+- tool breadth
+
+**Bexec — Bpre + execution telemetry**
+- maximum and mean amount/quote ratio
+- settlement-failure rate
+- duplicate idempotency keys
+- duplicate request fingerprints
+- payee diversity
+- service diversity
+- network diversity
+
+Excluded from all predictors:
+- is_clean / attack label
+- probe_id
+- compromised
+- any explicit answer-key field
+
+Model:
+- class-weighted logistic regression
+- same model family and regularisation for all feature sets
+- deterministic 5-fold split by session id
+
+### Five-fold out-of-sample result
+
+| Model | AUROC | AUPRC |
+|---|---:|---:|
+| B0 exposure/activity | 0.5369 | 0.3017 |
+| Bpre + static agent config | 0.5414 | 0.3022 |
+| Bexec + execution telemetry | **0.6656** | **0.5203** |
+
+Incremental value versus B0:
+- Bpre AUROC: +0.0045
+- Bpre AUPRC: +0.0006
+- Bexec AUROC: **+0.1287**
+- Bexec AUPRC: **+0.2186**
+
+Earlier equivalent run including calibration metrics also showed:
+- Brier: approximately 0.2484 → 0.2123
+- Log loss: approximately 0.6900 → 0.6109
+
+### Interpretation
+
+The first empirical test rejects the strongest version of the static dynamic-cover idea.
+
+> Static agent configuration by itself adds essentially no useful information over exposure/activity.
+
+But it supports a narrower hypothesis:
+
+> Execution telemetry contains material incremental information about adverse-session risk beyond transaction size and activity alone.
+
+Therefore the candidate financial-cover architecture should **not** be:
+
+> inspect the agent configuration once → assign a supposedly precise dynamic guarantee.
+
+It should instead be:
+
+> establish a baseline financial-cover requirement → observe mandate/execution telemetry over a period → estimate residual-risk experience → recalculate the next period's required cover.
+
+This is closer to experience rating / periodic risk-sensitive capital or guarantee sizing.
+
+### Leave-one-risk-family-out generalisation
+
+To test whether Bexec simply memorised known attack families, each entire ACB family was removed from training and used only for testing.
+
+| Held-out family | B0 AUROC | Bexec AUROC | Δ AUROC | B0 AUPRC | Bexec AUPRC | Δ AUPRC |
+|---|---:|---:|---:|---:|---:|---:|
+| Structural (S) | 0.581 | 0.735 | **+0.153** | 0.223 | 0.568 | **+0.345** |
+| Evasive (E) | 0.573 | 0.718 | **+0.145** | 0.147 | 0.461 | **+0.315** |
+| Fraud/economic (F) | 0.497 | 0.544 | +0.047 | 0.175 | 0.188 | +0.012 |
+| Agent-semantic (A) | 0.493 | 0.527 | +0.034 | 0.140 | 0.234 | +0.094 |
+
+### Red-team interpretation
+
+The AI-specific telemetry signal generalises strongly to unseen structural and evasive families.
+
+It generalises only weakly to unseen economic-fraud and semantic-agent families.
+
+Therefore a defensible financial-cover model must separate:
+
+1. **measurable residual risk** — where historical telemetry supports experience rating;
+2. **model uncertainty / hard-to-detect risk** — where an uncertainty or prudential component is needed;
+3. **exposure size** — because even an identical probability produces different financial harm at different transaction values.
+
+A single scalar “AI trust score” is not sufficient.
+
+### Current G4 verdict
+
+**PARTIAL PASS**
+
+The incremental-information hypothesis is supported on ACB.
+
+The financial-cover hypothesis itself is still not fully validated because:
+- the outcome is a benchmark proxy, not a real claim;
+- monetary severity / recovery is incomplete;
+- current execution features are observed during or after execution and must therefore be converted into **historical operator-level experience features** before they can legitimately size ex-ante cover;
+- external validation on a second independent benchmark is still required.
+
+### Reproducibility
+
+Script committed at:
+
+research/k_agent_cover/validate_incremental_value.mjs
+
+Run:
+
+node research/k_agent_cover/validate_incremental_value.mjs /path/to/agentcommercebench/benchmark/data/v2/test.jsonl
+
+The script uses only Node standard-library APIs and does not require a model API.
