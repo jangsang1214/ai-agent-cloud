@@ -65,14 +65,16 @@ const evidenceClaims = [
   { claim: 'MANDATE는 이미 dynamic limit·agent trust·drift monitor·liability matrix를 제시했다.', source: 'SSRN 2026 MANDATE', score: 97, status: '창의성 반박' },
   { claim: 'Harbor와 Redberry는 개별 AI agent risk를 측정해 보험 appetite·limit·retention·price에 연결하는 방향을 공개했다.', source: 'Harbor / Redberry 2026', score: 97, status: '창의성 반박' },
   { claim: 'SUERF는 AI operator가 처리하는 spending 규모에 맞춰 보험 또는 보증을 보유해야 한다고 제안했다.', source: 'SUERF 2026 Know Your Agent', score: 98, status: '창의성 반박' },
-  { claim: '따라서 연구기여는 dynamic cover 자체가 아니라 공개·재현가능한 K-Agent residual-risk 보정항의 증분설명력 검증이어야 한다.', source: 'Red-team synthesis', score: 74, status: 'MODEL TEST REQUIRED' }
+  { claim: 'ACB 5-fold에서 exposure-only 대비 execution telemetry가 adverse-session 분류력을 크게 높였지만 static agent 설정은 거의 개선하지 못했다.', source: 'ATLAS empirical test / ACB v2', score: 88, status: 'G4 PARTIAL PASS' },
+  { claim: '미관측 risk-family 일반화는 structural/evasive에서 강했지만 fraud/agent-semantic 계열에서는 개선이 작았다.', source: 'ATLAS leave-one-family-out / ACB v2', score: 86, status: 'UNCERTAINTY LOAD REQUIRED' },
+  { claim: '따라서 연구기여는 dynamic cover 자체가 아니라 공개·재현가능한 K-Agent execution telemetry 기반 residual-risk 보정항의 증분설명력 검증이어야 한다.', source: 'Red-team synthesis', score: 82, status: 'CORE SURVIVES' }
 ];
 
 const hypothesisResults = [
   { id:'G1', title:'K-Agent 로그만으로 위험을 관측할 수 있는가?', verdict:'PARTIAL PASS', tone:'mid', note:'공식 계획상 신원·위임권한·거래조건·거래이력·판단근거를 기록. 최종 공개 스키마는 아직 없음' },
   { id:'G2', title:'통제 후 잔여위험을 정량 구분할 수 있는가?', verdict:'PARTIAL PASS', tone:'mid', note:'ACB는 20개 위험유형 중 12개에서 chance 초과 신호를 확인했지만 8개는 여전히 탐지 곤란' },
   { id:'G3', title:'필요 financial cover를 산정할 금융논리가 있는가?', verdict:'PASS', tone:'good', note:'EU PSD2/EBA가 지급지시업에 위험프로필·활동유형·거래규모 기반 PII/보증 최소금액 산식을 이미 사용' },
-  { id:'G4', title:'AI-specific 위험항이 exposure-only 기준보다 추가가치가 있는가?', verdict:'PRELIMINARY PASS', tone:'warn', note:'ACB에서 amount summary만으로 위험유형을 분리하지 못하지만 cross-layer 신호는 일부 유형을 탐지. 실제 금전손실 예측력은 추가 실증 필요' }
+  { id:'G4', title:'AI-specific 위험항이 exposure-only 기준보다 추가가치가 있는가?', verdict:'PARTIAL PASS', tone:'mid', note:'ACB 5-fold에서 exposure B0 AUROC 0.537 → 실행 telemetry B1 0.666. 정적 agent 설정만 추가한 모델은 0.541로 거의 개선 없음' }
 ];
 
 const validationDimensions = [
@@ -80,16 +82,17 @@ const validationDimensions = [
   { title:'잔여위험 존재', verdict:'PASS', note:'정상 identity/mandate 이후에도 intent mismatch·retry·overcharge·partial execution 등 잔여위험이 확인됨' },
   { title:'정량 데이터', verdict:'PASS / PROXY', note:'EComAgentBench 662 tasks·6,645 rubrics, ACB 3,000 test sessions·20 classes 활용 가능. 실제 보험청구 데이터는 아님' },
   { title:'단순 금액기준의 한계', verdict:'PASS', note:'ACB validity audit에서 amount summaries 같은 nuisance feature만으로 위험 class를 분리하지 못함' },
-  { title:'AI-specific 신호의 추가가치', verdict:'PARTIAL PASS', note:'ACB calibrated stack은 10% review budget에서 pooled recall 0.44이나 8/20 class는 chance 수준' },
+  { title:'AI-specific 신호의 추가가치', verdict:'PARTIAL PASS', note:'자체 5-fold 검증: B0 AUROC/AUPRC 0.537/0.302, static-agent Bpre 0.541/0.302, execution-telemetry B1 0.666/0.520. 실행 로그가 핵심' },
+  { title:'미관측 위험군 일반화', verdict:'MIXED', note:'leave-one-family-out에서 S/E는 AUROC +0.153/+0.145, F/A는 +0.047/+0.034. 경제적 사기·의미오류는 별도 uncertainty load 필요' },
   { title:'보증한도 규제선례', verdict:'PASS', note:'EBA PISP/AISP PII·comparable guarantee 산식은 risk profile + activity type + activity size를 사용' },
   { title:'원안/1차피벗 창의성', verdict:'FAIL', note:'MANDATE·Harbor·Redberry·SUERF가 dynamic limit·risk score·financial cover의 핵심 구성요소를 이미 제시' },
   { title:'최종 연구갭', verdict:'NARROW BUT VIABLE', note:'K-Agent 맥락에서 공개 benchmark로 residual-risk factor를 보정하고 EBA-style exposure baseline 대비 financial-cover 산식의 증분가치를 검증하는 연구로 한정' }
 ];
 
 const strategicVerdict = {
-  status:'GO — EMPIRICAL MODEL TEST',
-  title:'“K-Agent Residual Risk → Minimum Financial Cover” 공개모형을 검증한다.',
-  body:'보험상품 자체가 아니라 지급지시업/AI operator가 보유해야 할 최소 financial cover를 산정하는 투명한 정량모형이 핵심이다. EBA식 exposure-only 기준을 baseline으로 두고, mandate complexity·hidden-intent risk·execution anomaly·reversibility 같은 AI-specific 항을 추가했을 때 out-of-sample residual-loss proxy 설명력이 개선되는지 검증한다. 개선되지 않으면 이 피벗도 폐기한다.'
+  status:'GO — CORE SURVIVES FIRST EMPIRICAL TEST',
+  title:'“실행 telemetry 기반 K-Agent Residual Risk → 주기적 Minimum Financial Cover”를 검증한다.',
+  body:'첫 5-fold 검증에서 exposure-only보다 실행 telemetry가 유의미한 증분정보를 보였지만, 정적 agent 설정만으로는 거의 개선되지 않았다. 따라서 보증한도는 거래마다 AI 스펙만 보고 바꾸는 구조가 아니라, 누적 실행·retry·가격편차·회수난이도 등의 관측 로그로 operator의 다음 기간 financial cover를 재산정하는 구조로 좁힌다. 실제 claim data가 없으므로 현재 결과는 residual-risk proxy 검증이다.'
 };
 
 const projects = [
