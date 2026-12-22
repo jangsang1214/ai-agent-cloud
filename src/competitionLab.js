@@ -54,40 +54,42 @@ const defaultState = {
 };
 
 const evidenceClaims = [
-  { claim: 'Agent-delegated 결제는 인간 직접결제보다 의도불일치·권한확인·책임소재라는 추가 위험을 만든다.', source: 'Federal Reserve / BIS 2026', score: 94, status: 'H1 PASS' },
-  { claim: '레거시 fraud·chargeback은 권한을 부여한 뒤 그 범위를 벗어난 거래를 항상 비인가거래로 보호하지 않는다.', source: 'CFPB / card dispute frameworks', score: 92, status: 'H2-A PASS' },
-  { claim: 'Visa VIC·Mastercard Agent Pay는 identity·intent·mandate·control·dispute evidence를 결제 흐름 안에서 직접 처리한다.', source: 'Visa VIC / Mastercard Verifiable Intent', score: 96, status: 'H2 핵심 반박' },
-  { claim: '통제를 통과해도 실제 사용자 의도와 어긋나는 실행은 가능하다.', source: 'BIS 2026 / Visa Agentic Commerce Benchmark', score: 91, status: 'H2-B 논리적 잔여위험' },
-  { claim: 'Agent 거래 위험은 상대적으로 구분·측정할 수 있다. Visa benchmark에서 모델별 성능 차이와 의도 파악 차이가 관측됐다.', source: 'Visa Agentic Commerce Benchmark 2026', score: 93, status: 'H3-A PASS' },
-  { claim: '보험요율에 필요한 실제 post-control 사고빈도·손해액 분포는 아직 공개 데이터로 신뢰성 있게 보정할 수 없다.', source: 'Fed/IMF early-stage assessment / Allianz / KIRI', score: 90, status: 'H3-B NOT PROVEN' },
-  { claim: '보험은 사고 자체를 줄이는 수단이 아니라 남은 손실을 pooling·risk transfer하는 수단이다.', source: 'OECD insurance pooling framework 2026', score: 95, status: 'H4 정의 수정' },
-  { claim: 'AI performance risk 자체는 보험화 가능하지만 정확한 trigger와 과거 성능 데이터가 필요하다.', source: 'Munich Re aiSure', score: 93, status: 'H4 가능성 확인' },
-  { claim: 'Harbor·Crossmint는 이미 AI agent의 wrong purchase를 보장하는 보험을 발표했다.', source: 'Harbor × Crossmint 2026-10', score: 98, status: '실용성 검증 / 창의성 위협' },
-  { claim: '현재 실제 시장은 소비자 결제의 인간 재확인 비중이 높고, Visa B2B pilot도 이미 승인된 invoice 실행 중심이다.', source: 'Crossmint 2026-12 / Visa B2B pilot 2026-10', score: 94, status: '현재시장 제약' }
+  { claim: '한국 K-Agent는 에이전트 신원, 이용자 위임권한, 거래조건 검증, 거래이력 관리를 핵심 규격으로 개발·검증 중이다.', source: '금융위원회 / 금융결제원 2026-12', score: 96, status: 'G1 근거' },
+  { claim: 'K-Agent 실증은 단계별 승인과 에이전트 행동·판단 근거 기록을 통해 사후 책임성을 확보하는 방향이다.', source: '금융위 AX 추진방안 / BKL', score: 93, status: 'G1 근거' },
+  { claim: 'EComAgentBench는 662 tasks·6,645 rubric으로 hidden intent failure를 requirement 수준에서 측정할 수 있다.', source: 'EMNLP 2026 / EComAgentBench', score: 96, status: 'G2 데이터' },
+  { claim: 'ACB는 20개 agentic payment risk class와 3,000-session held-out test를 제공하며 일부 post-control 위험은 측정 가능하다.', source: 'Agentic Commerce Bench 2026', score: 96, status: 'G2 데이터' },
+  { claim: 'ACB에서는 10% review budget에서 pooled recall 0.44였고 8/20 class는 clean flag rate와 구별되지 않았다.', source: 'Agentic Commerce Bench 2026', score: 95, status: '측정 한계 확인' },
+  { claim: '단순 거래금액 summary만으로는 ACB 위험 class를 분리하지 못해 exposure-only 기준만으로는 부족하다.', source: 'ACB benchmark validity audit', score: 94, status: 'G4-A 근거' },
+  { claim: 'EU PSD2는 PISP에 전문배상책임보험 또는 비교가능 보증을 요구하고 EBA는 최소금액을 위험프로필+활동유형+활동규모로 계산한다.', source: 'EBA/GL/2017/08 / PSD2', score: 99, status: 'G3 PASS' },
+  { claim: '한국은 AI 결제를 포괄할 지급지시업 신설과 2027년 샌드박스를 추진 중이어서 PISP 규제선례와 비교연구가 가능하다.', source: '금융위원회 2026-12', score: 96, status: '국내 적용성' },
+  { claim: 'MANDATE는 이미 dynamic limit·agent trust·drift monitor·liability matrix를 제시했다.', source: 'SSRN 2026 MANDATE', score: 97, status: '창의성 반박' },
+  { claim: 'Harbor와 Redberry는 개별 AI agent risk를 측정해 보험 appetite·limit·retention·price에 연결하는 방향을 공개했다.', source: 'Harbor / Redberry 2026', score: 97, status: '창의성 반박' },
+  { claim: 'SUERF는 AI operator가 처리하는 spending 규모에 맞춰 보험 또는 보증을 보유해야 한다고 제안했다.', source: 'SUERF 2026 Know Your Agent', score: 98, status: '창의성 반박' },
+  { claim: '따라서 연구기여는 dynamic cover 자체가 아니라 공개·재현가능한 K-Agent residual-risk 보정항의 증분설명력 검증이어야 한다.', source: 'Red-team synthesis', score: 74, status: 'MODEL TEST REQUIRED' }
 ];
 
 const hypothesisResults = [
-  { id:'H1', title:'새로운 Agent 위임위험이 존재하는가?', verdict:'PASS', tone:'good', note:'권한·의도·책임 문제가 기존 인간 결제에 추가됨' },
-  { id:'H2', title:'기존 결제보호만으로 충분하지 않은가?', verdict:'CONDITIONAL PASS', tone:'mid', note:'레거시 공백은 확인. 최신 Agent 전용 통제가 상당 부분을 흡수함' },
-  { id:'H3', title:'잔여위험을 계량할 수 있는가?', verdict:'PARTIAL PASS', tone:'mid', note:'Visa·EComAgentBench·ACB로 상대위험과 실패유형 검증 가능. 실제 claim frequency·severity는 부족' },
-  { id:'H4', title:'보험·보증이 경제적으로 필요한가?', verdict:'CONDITIONAL', tone:'warn', note:'사고감소가 아니라 risk transfer. self-insurance·platform guarantee보다 위험조정 총비용이 낮을 때만 성립' }
+  { id:'G1', title:'K-Agent 로그만으로 위험을 관측할 수 있는가?', verdict:'PARTIAL PASS', tone:'mid', note:'공식 계획상 신원·위임권한·거래조건·거래이력·판단근거를 기록. 최종 공개 스키마는 아직 없음' },
+  { id:'G2', title:'통제 후 잔여위험을 정량 구분할 수 있는가?', verdict:'PARTIAL PASS', tone:'mid', note:'ACB는 20개 위험유형 중 12개에서 chance 초과 신호를 확인했지만 8개는 여전히 탐지 곤란' },
+  { id:'G3', title:'필요 financial cover를 산정할 금융논리가 있는가?', verdict:'PASS', tone:'good', note:'EU PSD2/EBA가 지급지시업에 위험프로필·활동유형·거래규모 기반 PII/보증 최소금액 산식을 이미 사용' },
+  { id:'G4', title:'AI-specific 위험항이 exposure-only 기준보다 추가가치가 있는가?', verdict:'PRELIMINARY PASS', tone:'warn', note:'ACB에서 amount summary만으로 위험유형을 분리하지 못하지만 cross-layer 신호는 일부 유형을 탐지. 실제 금전손실 예측력은 추가 실증 필요' }
 ];
 
 const validationDimensions = [
-  { title:'문제 현실성', verdict:'PASS', note:'Fed·BIS·한국 금융위·실거래 pilot이 모두 문제를 현실 이슈로 취급' },
-  { title:'시장 타이밍', verdict:'PASS / EARLY', note:'실거래는 시작됐지만 고액 완전자율 거래는 아직 초기' },
-  { title:'데이터 연구가능성', verdict:'PASS', note:'EComAgentBench 662 tasks, ACB production-grounded benchmark, Crossmint 실거래 분포 활용 가능' },
-  { title:'보험요율 실증성', verdict:'OPEN', note:'실제 post-control claim frequency·severity가 없어 상업요율 주장 금지' },
-  { title:'규제 적합성', verdict:'PASS / EVOLVING', note:'K-Agent 공동실증과 지급지시업 논의로 시의성 높지만 책임규율은 형성 중' },
-  { title:'원안 창의성', verdict:'FAIL', note:'Harbor×Crossmint와 SUERF가 이미 보험/보증·mandate·operator 책임 구조 제시' },
-  { title:'정량 피벗 차별성', verdict:'OPEN BUT VIABLE', note:'K-Agent 기반 residual-risk score와 동적 financial-cover 산정은 공개된 동일모형을 확인하지 못함' },
-  { title:'DB 공모전 적합성', verdict:'CONDITIONAL PASS', note:'개념제안만으로는 약함. 실증모형+정책/상품 설계까지 완성해야 상위권 형식에 부합' }
+  { title:'K-Agent 관측가능성', verdict:'PARTIAL PASS', note:'신원·권한·조건·이력·판단기록이 정책상 핵심이나 세부 필드규격은 아직 개발·검증 중' },
+  { title:'잔여위험 존재', verdict:'PASS', note:'정상 identity/mandate 이후에도 intent mismatch·retry·overcharge·partial execution 등 잔여위험이 확인됨' },
+  { title:'정량 데이터', verdict:'PASS / PROXY', note:'EComAgentBench 662 tasks·6,645 rubrics, ACB 3,000 test sessions·20 classes 활용 가능. 실제 보험청구 데이터는 아님' },
+  { title:'단순 금액기준의 한계', verdict:'PASS', note:'ACB validity audit에서 amount summaries 같은 nuisance feature만으로 위험 class를 분리하지 못함' },
+  { title:'AI-specific 신호의 추가가치', verdict:'PARTIAL PASS', note:'ACB calibrated stack은 10% review budget에서 pooled recall 0.44이나 8/20 class는 chance 수준' },
+  { title:'보증한도 규제선례', verdict:'PASS', note:'EBA PISP/AISP PII·comparable guarantee 산식은 risk profile + activity type + activity size를 사용' },
+  { title:'원안/1차피벗 창의성', verdict:'FAIL', note:'MANDATE·Harbor·Redberry·SUERF가 dynamic limit·risk score·financial cover의 핵심 구성요소를 이미 제시' },
+  { title:'최종 연구갭', verdict:'NARROW BUT VIABLE', note:'K-Agent 맥락에서 공개 benchmark로 residual-risk factor를 보정하고 EBA-style exposure baseline 대비 financial-cover 산식의 증분가치를 검증하는 연구로 한정' }
 ];
 
 const strategicVerdict = {
-  status:'PIVOT — VALIDATION COMPLETE',
-  title:'보험 아이디어가 아니라 “K-Agent 잔여위험 계량 + 동적 보증한도”를 연구한다.',
-  body:'현재 가장 강한 생존 후보는 한국 K-Agent 결제환경에서 사전통제 이후 남는 Agent 위임위험을 정량화하고, AI operator가 보유해야 할 보험·보증 한도를 거래위험과 exposure에 따라 동적으로 산정하는 모형이다. 보험료·사고율은 실제 claim data가 없으므로 검증값과 가정을 엄격히 분리한다.'
+  status:'GO — EMPIRICAL MODEL TEST',
+  title:'“K-Agent Residual Risk → Minimum Financial Cover” 공개모형을 검증한다.',
+  body:'보험상품 자체가 아니라 지급지시업/AI operator가 보유해야 할 최소 financial cover를 산정하는 투명한 정량모형이 핵심이다. EBA식 exposure-only 기준을 baseline으로 두고, mandate complexity·hidden-intent risk·execution anomaly·reversibility 같은 AI-specific 항을 추가했을 때 out-of-sample residual-loss proxy 설명력이 개선되는지 검증한다. 개선되지 않으면 이 피벗도 폐기한다.'
 };
 
 const projects = [
