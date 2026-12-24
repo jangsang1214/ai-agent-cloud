@@ -2,6 +2,15 @@
   "schema": "atlas-daily-picks-v1",
   "reports": [
     {
+      "session": "2026-12-24",
+      "generatedAt": "2026-12-24T11:30:03Z",
+      "status": "unavailable",
+      "coverage": "공개 장전 상승·하락·거래량 순위 및 기업 발표 일부 검토. 전체 일괄 시세와 분봉·호가·동시간대 거래량 미확보.",
+      "scanned": null,
+      "summary": "초기 수급과 신규 기업 촉매를 검토했으나 진입 구조와 손익비를 검증할 자료가 부족해 실행 가능한 후보를 게시하지 않습니다.",
+      "candidates": []
+    },
+    {
       "session": "2026-12-22",
       "generatedAt": "2026-12-22T13:31:08Z",
       "status": "unavailable",
