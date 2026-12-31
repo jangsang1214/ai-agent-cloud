@@ -2,6 +2,15 @@
   "schema": "atlas-daily-picks-v1",
   "reports": [
     {
+      "session": "2026-12-31",
+      "generatedAt": "2026-12-31T11:34:42Z",
+      "status": "unavailable",
+      "coverage": "미국 공개 상장 명부 및 장전 상승·하락·거래량 순위 일부 조회. 전체 일괄 시세, 분봉·체결·호가 및 동시간대 거래량 미확보.",
+      "scanned": null,
+      "summary": "업종 상대강도와 신규 기업 발표를 검토했으나 진입 구조 및 손익비를 검증할 자료가 부족해 실행 가능한 후보를 게시하지 않습니다.",
+      "candidates": []
+    },
+    {
       "session": "2026-12-28",
       "generatedAt": "2026-12-28T14:26:14Z",
       "status": "unavailable",
