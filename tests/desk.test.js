@@ -1,0 +1,10 @@
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeSymbols,readPrefs,putPrefs,pendingSymbols,trackingSummary,suggestionMarkup,journalMarkup} from '../src/evaluation/desk.js';
+import {verifyTracked} from '../src/evaluation/decision.js';
+const plan={version:'daily-ote-v1',symbol:'TEST',asOf:'2026-12-04',startDay:'2026-12-07',source:'market-history',adjustment:'raw',entry:95,stop:92,target:105};
+test('watchlist and recents are deduplicated and bounded',()=>{const s=new Map();const store={getItem:k=>s.get(k),setItem:(k,v)=>s.set(k,v)};assert.equal(putPrefs(store,{favorites:['TEST','TEST','bad!'],recent:['IONQ','IONQ','QLD']}),true);assert.deepEqual(readPrefs(store),{favorites:['TEST'],recent:['IONQ','QLD']});assert.deepEqual(normalizeSymbols(['A','B','C'],2),['A','B']);});
+test('journal does not count ambiguous or unresolved as successful',()=>{const a=[{plan,result:{state:'target'}},{plan:{...plan,symbol:'IONQ'},result:{state:'ambiguous'}},{plan:{...plan,symbol:'QLD'},result:{state:'unresolved'}},{plan:{...plan,symbol:'SPY'},result:{state:'waiting'}},null];assert.deepEqual(trackingSummary(a),{total:4,targets:1,stopped:0,uncertain:2,expired:0,active:2});assert.deepEqual(pendingSymbols(a.filter(Boolean)),['QLD','SPY']);assert.match(journalMarkup(a.filter(Boolean)),/순서 확인 불가/);});
+test('suggestions do not render user-supplied HTML',()=>{assert.equal(suggestionMarkup('<script>'), '');assert.match(suggestionMarkup('아이온큐'),/IONQ/);});
+test('tracking requires original signal candle and rejects corporate-action-sized discontinuity',()=>{const candle=(date,price)=>({date,open:price,high:price+1,low:price-1,close:price});const base={question:{symbol:'TEST'},source:'market-history',adjustment:'raw'};assert.equal(verifyTracked(plan,{...base,candles:[candle('2026-12-07',100),candle('2026-12-08',50)]}).state,'unresolved');assert.equal(verifyTracked(plan,{...base,candles:[candle('2026-12-04',100),candle('2026-12-07',100),candle('2026-12-08',50)]}).state,'unresolved');});

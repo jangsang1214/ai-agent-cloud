@@ -1,0 +1,150 @@
+{
+  "schema": "atlas-global-model-v1",
+  "method": "L2 logistic regression",
+  "scope": "research-only; historical selected equity sample",
+  "cutoff": "2026-10-15",
+  "asOf": "2026-12-04",
+  "features": [
+    "return1",
+    "return5",
+    "return20",
+    "volatility20",
+    "relativeVolume20",
+    "dayRange"
+  ],
+  "coverage": {
+    "markets": 3,
+    "receivedInstruments": 13,
+    "trainedInstruments": 13,
+    "bars": 1696,
+    "trainSamples": 939,
+    "testSamples": 451,
+    "skippedBreaks": 1
+  },
+  "overall": {
+    "samples": 451,
+    "instruments": 13,
+    "accuracy": 0.49223946784922396,
+    "baselineAccuracy": 0.5144124168514412,
+    "brier": 0.2520408131938132,
+    "baselineBrier": 0.2500721067450206,
+    "upRate": 0.48558758314855877
+  },
+  "markets": [
+    {
+      "market": "IN",
+      "exchanges": [
+        "NSE"
+      ],
+      "sources": [
+        "Market History / stocks/in"
+      ],
+      "availableInstruments": 4,
+      "trainedInstruments": 4,
+      "bars": 400,
+      "trainSamples": 200,
+      "firstDate": "2026-07-07",
+      "lastDate": "2026-11-27",
+      "metrics": {
+        "samples": 112,
+        "instruments": 4,
+        "accuracy": 0.4642857142857143,
+        "baselineAccuracy": 0.4642857142857143,
+        "brier": 0.2525642176903494,
+        "baselineBrier": 0.2609821428571427,
+        "upRate": 0.5357142857142857
+      },
+      "status": "sample-trained"
+    },
+    {
+      "market": "RU",
+      "exchanges": [
+        "MOEX main board"
+      ],
+      "sources": [
+        "Market History / stocks/ru"
+      ],
+      "availableInstruments": 3,
+      "trainedInstruments": 3,
+      "bars": 297,
+      "trainSamples": 96,
+      "firstDate": "2026-08-22",
+      "lastDate": "2026-12-04",
+      "metrics": {
+        "samples": 135,
+        "instruments": 3,
+        "accuracy": 0.4962962962962963,
+        "baselineAccuracy": 0.4740740740740741,
+        "brier": 0.2514706910496323,
+        "baselineBrier": 0.25,
+        "upRate": 0.4740740740740741
+      },
+      "status": "sample-trained"
+    },
+    {
+      "market": "US",
+      "exchanges": [
+        "US consolidated tape"
+      ],
+      "sources": [
+        "Market History / stocks/us"
+      ],
+      "availableInstruments": 6,
+      "trainedInstruments": 6,
+      "bars": 999,
+      "trainSamples": 643,
+      "firstDate": "2024-12-09",
+      "lastDate": "2026-12-04",
+      "metrics": {
+        "samples": 204,
+        "instruments": 6,
+        "accuracy": 0.5049019607843137,
+        "baselineAccuracy": 0.5343137254901961,
+        "brier": 0.2521307405754425,
+        "baselineBrier": 0.249106252133975,
+        "upRate": 0.46568627450980393
+      },
+      "status": "sample-trained"
+    }
+  ],
+  "model": {
+    "bias": -0.12517527587115068,
+    "weights": [
+      -0.05559890007308564,
+      -0.056715541558289895,
+      -0.0004182315823092627,
+      -0.05943669729204031,
+      0.09321189685002704,
+      0.06960654435080801
+    ],
+    "mean": [
+      -0.00022562764632476722,
+      0.0005653598397259833,
+      0.0067864944006377674,
+      0.021191958618869047,
+      -0.15007470342753934,
+      0.028543129965902456
+    ],
+    "scale": [
+      0.024822532571543363,
+      0.05351054953921738,
+      0.10625283562431335,
+      0.012844969949662895,
+      0.7086486291648773,
+      0.021690018709486978
+    ],
+    "prior": 0.4688596273702667
+  },
+  "sources": [
+    "Market History / stocks/us",
+    "Market History / stocks/in",
+    "Market History / stocks/ru"
+  ],
+  "limitations": [
+    "선택된 표본이며 전 세계 상장 종목을 대표하지 않음",
+    "생존자·선택 편향 완전 제거 불가, 종목 간 상관으로 표본 독립성 제한",
+    "미조정 시세의 분할·배당·누락 거래일을 완전히 검증하지 못함",
+    "현지통화 가격 방향만 평가; 환율·배당·수수료·거래체결·뉴스 미반영",
+    "단일 시간 홀드아웃; 수익률/실거래 성과 아님. 신규 시장 예측 및 매매 신호 차단"
+  ]
+}
